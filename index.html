@@ -870,6 +870,10 @@
             <input type="text" id="adminCanvaName" placeholder="Nama Template (misal: Canva Floral Gold)" class="input-field text-sm" />
             <input type="file" id="adminCanvaFile" accept="image/png,image/*" multiple onchange="uploadAdminCanvaTemplate(event)" class="text-xs w-full" />
             <div id="adminCustomTemplatesList" class="grid grid-cols-2 gap-2 pt-2"></div>
+            <button type="button" onclick="saveCanvaTemplatesChanges()" class="w-full bg-theme-accent py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5">
+              <i data-lucide="save" class="w-3.5 h-3.5"></i>
+              <span>Simpan &amp; Tambahkan Frame</span>
+            </button>
           </div>
 
           <div class="card-elevated p-6 space-y-4">
@@ -1218,18 +1222,183 @@
 
     const imageCache = {};
 
+    const folderPhotoUrlCache = {};
+
     function openNbsDb() {
       return new Promise((resolve, reject) => {
         if (!window.indexedDB) return reject(new Error('No IndexedDB'));
-        const req = indexedDB.open('nbs_studio_db', 1);
+        const req = indexedDB.open('nbs_studio_db', 2);
         req.onupgradeneeded = e => {
           const idb = e.target.result;
           if (!idb.objectStoreNames.contains('appState')) {
             idb.createObjectStore('appState');
           }
+          if (!idb.objectStoreNames.contains('folderPhotos')) {
+            const store = idb.createObjectStore('folderPhotos', { keyPath: 'id' });
+            store.createIndex('byCode', 'code', { unique: false });
+          }
         };
         req.onsuccess = e => resolve(e.target.result);
         req.onerror = e => reject(e.target.error);
+      });
+    }
+
+    function getBookingPhotoCount(b) {
+      if (!b) return 0;
+      return Math.max(Number(b.photoCount) || 0, Array.isArray(b.photos) ? b.photos.length : 0);
+    }
+
+    async function saveFolderPhotoBlobs(code, blobs) {
+      if (!blobs || !blobs.length) return;
+      const idb = await openNbsDb();
+      return new Promise((resolve, reject) => {
+        const tx = idb.transaction('folderPhotos', 'readwrite');
+        const store = tx.objectStore('folderPhotos');
+        const baseTs = Date.now();
+        blobs.forEach((blob, idx) => {
+          store.put({
+            id: `${code}::${baseTs}::${idx}::${Math.random().toString(36).slice(2, 8)}`,
+            code,
+            blob,
+            createdAt: baseTs + idx
+          });
+        });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function countFolderPhotosInIdb(code) {
+      try {
+        const idb = await openNbsDb();
+        return await new Promise(resolve => {
+          const tx = idb.transaction('folderPhotos', 'readonly');
+          const idx = tx.objectStore('folderPhotos').index('byCode');
+          const req = idx.count(code);
+          req.onsuccess = () => resolve(req.result || 0);
+          req.onerror = () => resolve(0);
+        });
+      } catch (e) {
+        return 0;
+      }
+    }
+
+    async function getFolderPhotoUrlsFromIdb(code) {
+      if (folderPhotoUrlCache[code] && folderPhotoUrlCache[code].length) {
+        return folderPhotoUrlCache[code];
+      }
+      try {
+        const idb = await openNbsDb();
+        const records = await new Promise(resolve => {
+          const tx = idb.transaction('folderPhotos', 'readonly');
+          const idx = tx.objectStore('folderPhotos').index('byCode');
+          const req = idx.getAll(code);
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => resolve([]);
+        });
+        records.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+        const urls = records.map(r => (r.blob instanceof Blob ? URL.createObjectURL(r.blob) : r.blob)).filter(Boolean);
+        folderPhotoUrlCache[code] = urls;
+        return urls;
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function revokeFolderPhotoCache(code) {
+      if (folderPhotoUrlCache[code]) {
+        folderPhotoUrlCache[code].forEach(u => {
+          if (typeof u === 'string' && u.startsWith('blob:')) {
+            try { URL.revokeObjectURL(u); } catch (e) {}
+          }
+        });
+        delete folderPhotoUrlCache[code];
+      }
+    }
+
+    async function deleteFolderPhotosFromIdb(code) {
+      revokeFolderPhotoCache(code);
+      try {
+        const idb = await openNbsDb();
+        await new Promise((resolve, reject) => {
+          const tx = idb.transaction('folderPhotos', 'readwrite');
+          const idx = tx.objectStore('folderPhotos').index('byCode');
+          const req = idx.openCursor(IDBKeyRange.only(code));
+          req.onsuccess = e => {
+            const cursor = e.target.result;
+            if (cursor) {
+              cursor.delete();
+              cursor.continue();
+            }
+          };
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (e) {}
+    }
+
+    async function migrateFolderPhotosCode(oldCode, newCode) {
+      revokeFolderPhotoCache(oldCode);
+      revokeFolderPhotoCache(newCode);
+      try {
+        const idb = await openNbsDb();
+        await new Promise((resolve, reject) => {
+          const tx = idb.transaction('folderPhotos', 'readwrite');
+          const store = tx.objectStore('folderPhotos');
+          const idx = store.index('byCode');
+          const req = idx.getAll(oldCode);
+          req.onsuccess = () => {
+            const rows = req.result || [];
+            rows.forEach((row, i) => {
+              store.delete(row.id);
+              store.put({ ...row, id: `${newCode}::${row.createdAt || Date.now()}::${i}`, code: newCode });
+            });
+          };
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (e) {}
+    }
+
+    async function ensureBookingPhotosLoaded(booking) {
+      if (!booking) return [];
+      const inlinePhotos = (booking.photos || []).filter(src => typeof src === 'string' && !src.startsWith('blob:'));
+      const idbUrls = await getFolderPhotoUrlsFromIdb(booking.code);
+      const combined = [...inlinePhotos, ...idbUrls];
+      booking.photos = combined;
+      booking.photoCount = Math.max(Number(booking.photoCount) || 0, combined.length);
+      return combined;
+    }
+
+    function compressFileToJpegBlob(file, maxDim = 1200, quality = 0.82) {
+      return new Promise(resolve => {
+        const tempUrl = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          try {
+            let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+              else { w = Math.round(w * maxDim / h); h = maxDim; }
+            }
+            const c = document.createElement('canvas');
+            c.width = w; c.height = h;
+            const cx = c.getContext('2d');
+            cx.drawImage(img, 0, 0, w, h);
+            c.toBlob(blob => {
+              URL.revokeObjectURL(tempUrl);
+              resolve(blob || file);
+            }, 'image/jpeg', quality);
+          } catch (err) {
+            URL.revokeObjectURL(tempUrl);
+            resolve(file);
+          }
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(tempUrl);
+          resolve(null);
+        };
+        img.src = tempUrl;
       });
     }
 
@@ -1383,15 +1552,31 @@
       if (!state.cloudSyncUrl || !state.cloudSyncUrl.trim()) {
         state.cloudSyncUrl = 'https://nbswork2-69e59-default-rtdb.asia-southeast1.firebasedatabase.app';
       }
+      if (Array.isArray(state.bookings)) {
+        await Promise.all(state.bookings.map(async b => {
+          const idbCount = await countFolderPhotosInIdb(b.code);
+          b.photoCount = Math.max(Number(b.photoCount) || 0, (b.photos || []).length, idbCount);
+        }));
+      }
+    }
+
+    function getPersistableState() {
+      const cleanBookings = (state.bookings || []).map(b => ({
+        ...b,
+        photoCount: getBookingPhotoCount(b),
+        photos: (b.photos || []).filter(src => typeof src === 'string' && !src.startsWith('blob:'))
+      }));
+      return { ...state, bookings: cleanBookings };
     }
 
     function saveState(options = {}) {
       if (!options.skipTimestamp) {
         state.updatedAt = Date.now();
       }
+      const persistState = getPersistableState();
       openNbsDb().then(idb => {
         const tx = idb.transaction('appState', 'readwrite');
-        tx.objectStore('appState').put(state, 'main');
+        tx.objectStore('appState').put(persistState, 'main');
       }).catch(() => {});
 
       const compactFallback = {
@@ -1417,7 +1602,7 @@
         if (hasHeavyMedia) {
           localStorage.setItem('nbs_studio_state_v1', JSON.stringify(compactFallback));
         } else {
-          localStorage.setItem('nbs_studio_state_v1', JSON.stringify(state));
+          localStorage.setItem('nbs_studio_state_v1', JSON.stringify(persistState));
         }
       } catch (e) {
         try {
@@ -1928,7 +2113,7 @@
         err.classList.remove('hidden');
         return;
       }
-      if (booking.status !== 'Sesi Foto Selesai' || !booking.photos || booking.photos.length === 0) {
+      if (booking.status !== 'Sesi Foto Selesai' || getBookingPhotoCount(booking) === 0) {
         err.textContent = `Status sesi Anda masih "${booking.status}". Fitur editor terbuka setelah sesi foto selesai dan Admin mengunggah folder foto.`;
         err.classList.remove('hidden');
         return;
@@ -1938,9 +2123,10 @@
       openEditorForBooking(booking.code);
     }
 
-    function openEditorForBooking(code) {
+    async function openEditorForBooking(code) {
       const booking = state.bookings.find(b => b.code === code);
       if (!booking) return;
+      await ensureBookingPhotosLoaded(booking);
 
       editorState.sessionCode = booking.code;
       editorState.stickers = [];
@@ -2000,15 +2186,34 @@
       showToast('Semua slot frame diisi otomatis!', 'success');
     }
 
-    function renderCustomerPhotoFolder(photos) {
+    let folderRenderLimit = 60;
+
+    function loadMoreFolderPhotos() {
+      const booking = state.bookings.find(b => b.code === editorState.sessionCode);
+      if (!booking) return;
+      folderRenderLimit += 60;
+      renderCustomerPhotoFolder(booking.photos, true);
+    }
+
+    function renderCustomerPhotoFolder(photos, keepLimit = false) {
+      if (!keepLimit) folderRenderLimit = 60;
       document.getElementById('folderPhotoCount').textContent = `${photos.length} foto`;
       const grid = document.getElementById('customerPhotoGrid');
-      grid.innerHTML = photos.map((src, idx) => `
+      const visible = photos.slice(0, folderRenderLimit);
+      let htmlOut = visible.map((src, idx) => `
         <button type="button" onclick="assignPhotoToActiveSlot(${idx})" class="group relative rounded-xl overflow-hidden border border-theme aspect-[3/4] bg-theme-surface-2 focus:outline-none">
-          <img src="${src}" alt="Foto ${idx + 1}" class="w-full h-full object-cover group-hover:scale-105 transition duration-200" />
+          <img src="${src}" loading="lazy" alt="Foto ${idx + 1}" class="w-full h-full object-cover group-hover:scale-105 transition duration-200" />
           <span class="absolute bottom-1 right-1 text-[10px] px-1.5 py-0.5 rounded bg-black/60 text-white">#${idx + 1}</span>
         </button>
       `).join('');
+      if (photos.length > folderRenderLimit) {
+        htmlOut += `
+          <button type="button" onclick="loadMoreFolderPhotos()" class="col-span-2 py-2.5 rounded-xl border border-theme bg-theme-surface-2 text-xs font-semibold hover:border-[var(--accent)]">
+            Muat Lebih Banyak (${photos.length - folderRenderLimit} foto tersisa)
+          </button>
+        `;
+      }
+      grid.innerHTML = htmlOut;
     }
 
     function assignPhotoToActiveSlot(photoIdx) {
@@ -2807,9 +3012,18 @@
             </div>
             <p class="text-xs text-theme-muted">${b.packageName} • ${b.date} (${b.time} WITA) • ${b.paymentMethod} • <strong>${formatRp(b.total)}</strong></p>
             <p class="text-xs text-theme-muted">
-              Folder Foto: <strong>${(b.photos || []).length} foto terunggah</strong>
+              Folder Foto: <strong>${getBookingPhotoCount(b)} foto terunggah</strong> <span class="text-[10px] opacity-75">(Tanpa Batas)</span>
               ${b.movedToDrive ? `<span class="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-[10px]">✓ Sudah di Google Drive (${b.movedAt || ''})</span>` : ''}
             </p>
+            <div id="uploadProgress-${b.code}" class="hidden pt-1 space-y-1">
+              <div class="flex items-center justify-between text-[11px] font-semibold text-theme-accent">
+                <span id="uploadProgressText-${b.code}">Memproses foto...</span>
+                <span id="uploadProgressPct-${b.code}">0%</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-theme-surface-2 overflow-hidden">
+                <div id="uploadProgressBar-${b.code}" class="h-full bg-[var(--accent)] transition-all duration-150" style="width:0%"></div>
+              </div>
+            </div>
             <div class="flex flex-wrap items-center gap-1.5 pt-1">
               <input type="url" id="driveUrl-${b.code}" value="${b.driveUrl || ''}" placeholder="Tempel link folder Google Drive customer (opsional)" class="input-field !w-64 !py-1 !px-2.5 text-[11px]" />
               <button type="button" onclick="saveCustomerDriveUrl('${b.code}')" class="px-2.5 py-1 rounded-lg border border-theme bg-theme-surface-2 text-[11px] font-semibold hover:border-[var(--accent)]">Simpan Link</button>
@@ -2821,12 +3035,17 @@
               <option value="Terkonfirmasi" ${b.status === 'Terkonfirmasi' ? 'selected' : ''}>Terkonfirmasi</option>
               <option value="Sesi Foto Selesai" ${b.status === 'Sesi Foto Selesai' ? 'selected' : ''}>Sesi Foto Selesai</option>
             </select>
-            <label class="cursor-pointer bg-theme-accent px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5">
-              <i data-lucide="folder-up" class="w-3.5 h-3.5"></i>
-              <span>Unggah Folder Foto</span>
+            <label class="cursor-pointer bg-theme-accent px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5" title="Pilih banyak foto sekaligus tanpa batas">
+              <i data-lucide="images" class="w-3.5 h-3.5"></i>
+              <span>Unggah Foto</span>
               <input type="file" multiple accept="image/*" onchange="uploadFolderPhotos('${b.code}', event)" class="hidden" />
             </label>
-            ${(b.photos && b.photos.length > 0) ? `
+            <label class="cursor-pointer px-3.5 py-2 rounded-xl border border-[var(--accent)] text-theme-accent bg-theme-surface-2 text-xs font-semibold flex items-center gap-1.5 hover:bg-theme-accent-soft" title="Pilih langsung 1 folder penuh dari komputer/HP">
+              <i data-lucide="folder-up" class="w-3.5 h-3.5"></i>
+              <span>Unggah 1 Folder</span>
+              <input type="file" webkitdirectory directory multiple accept="image/*" onchange="uploadFolderPhotos('${b.code}', event)" class="hidden" />
+            </label>
+            ${getBookingPhotoCount(b) > 0 ? `
               <button type="button" onclick="moveFolderToGoogleDrive('${b.code}')" class="px-3 py-2 rounded-xl border border-emerald-500 text-emerald-700 bg-emerald-50 text-xs font-semibold hover:bg-emerald-100 flex items-center gap-1.5" title="Unduh paket foto dan pindahkan ke Google Drive">
                 <i data-lucide="hard-drive-upload" class="w-3.5 h-3.5"></i>
                 <span>Pindahkan ke Google Drive</span>
@@ -2845,10 +3064,12 @@
       lucide.createIcons();
     }
 
-    function deleteBookingFolder(code) {
+    async function deleteBookingFolder(code) {
       const b = state.bookings.find(x => x.code === code);
       if (!b) return;
       b.photos = [];
+      b.photoCount = 0;
+      await deleteFolderPhotosFromIdb(code);
       saveState();
       renderAdminBookings();
       showToast(`Folder foto ${code} telah dihapus!`, 'success');
@@ -2871,11 +3092,12 @@
       ta.remove();
     }
 
-    function regenerateBookingCode(oldCode) {
+    async function regenerateBookingCode(oldCode) {
       const b = state.bookings.find(x => x.code === oldCode);
       if (!b) return;
       const newCode = generateBookingCode();
       b.code = newCode;
+      await migrateFolderPhotosCode(oldCode, newCode);
       if (editorState.sessionCode === oldCode) editorState.sessionCode = newCode;
       saveState();
       renderAdminBookings();
@@ -2907,8 +3129,9 @@
       showToast(`Folder & Kode acak ${code} berhasil dibuat!`, 'success');
     }
 
-    function deleteBookingRecord(code) {
+    async function deleteBookingRecord(code) {
       state.bookings = state.bookings.filter(x => x.code !== code);
+      await deleteFolderPhotosFromIdb(code);
       saveState();
       renderAdminBookings();
       renderAdminStats();
@@ -2931,17 +3154,21 @@
       showToast(`Link Google Drive untuk ${code} disimpan!`, 'success');
     }
 
-    function moveFolderToGoogleDrive(code) {
+    async function moveFolderToGoogleDrive(code) {
       const b = state.bookings.find(x => x.code === code);
-      if (!b || !b.photos || !b.photos.length) return;
+      if (!b) return;
+      const photos = await ensureBookingPhotosLoaded(b);
+      if (!photos.length) return;
 
-      b.photos.forEach((src, idx) => {
-        const a = document.createElement('a');
-        a.href = src;
-        a.download = `NBS-${b.code}-${b.name.replace(/[^a-zA-Z0-9]/g, '_')}-foto${idx + 1}.jpg`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
+      photos.forEach((src, idx) => {
+        setTimeout(() => {
+          const a = document.createElement('a');
+          a.href = src;
+          a.download = `NBS-${b.code}-${b.name.replace(/[^a-zA-Z0-9]/g, '_')}-foto${idx + 1}.jpg`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        }, idx * 110);
       });
 
       b.movedToDrive = true;
@@ -2965,29 +3192,77 @@
       showToast(`Status ${code} diubah menjadi ${status}`, 'success');
     }
 
-    function uploadFolderPhotos(code, e) {
-      const files = Array.from(e.target.files || []);
-      if (!files.length) return;
+    async function uploadFolderPhotos(code, e) {
+      const rawFiles = Array.from(e.target.files || []);
+      e.target.value = '';
+      const files = rawFiles.filter(f =>
+        (f.type && f.type.startsWith('image/')) || /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name || '')
+      );
+      if (!files.length) {
+        if (rawFiles.length) showToast('Tidak ada file gambar yang ditemukan di folder tersebut.', 'error');
+        return;
+      }
       const b = state.bookings.find(x => x.code === code);
       if (!b) return;
 
-      let loaded = 0;
-      files.forEach(file => {
-        const reader = new FileReader();
-        reader.onload = async ev => {
-          const compressed = await compressImageDataUrl(ev.target.result, 1080, 0.8);
-          b.photos = b.photos || [];
-          b.photos.push(compressed);
-          loaded++;
-          if (loaded === files.length) {
-            b.status = 'Sesi Foto Selesai';
-            saveState();
-            renderAdminBookings();
-            showToast(`${files.length} foto diunggah ke folder ${code}!`, 'success');
+      const progWrap = document.getElementById(`uploadProgress-${code}`);
+      const progText = document.getElementById(`uploadProgressText-${code}`);
+      const progPct = document.getElementById(`uploadProgressPct-${code}`);
+      const progBar = document.getElementById(`uploadProgressBar-${code}`);
+      if (progWrap) progWrap.classList.remove('hidden');
+
+      let processed = 0;
+      let added = 0;
+      let cursorIdx = 0;
+      let pendingBlobs = [];
+      const CONCURRENCY = 3;
+
+      const updateUiProgress = () => {
+        const pct = Math.round((processed / files.length) * 100);
+        if (progText) progText.textContent = `Mengunggah ${processed} / ${files.length} foto...`;
+        if (progPct) progPct.textContent = `${pct}%`;
+        if (progBar) progBar.style.width = `${pct}%`;
+      };
+
+      const flushBlobs = async () => {
+        if (!pendingBlobs.length) return;
+        const batch = pendingBlobs;
+        pendingBlobs = [];
+        await saveFolderPhotoBlobs(code, batch);
+      };
+
+      updateUiProgress();
+
+      async function worker() {
+        while (cursorIdx < files.length) {
+          const myIdx = cursorIdx++;
+          const file = files[myIdx];
+          const blob = await compressFileToJpegBlob(file, 1200, 0.82);
+          if (blob) {
+            pendingBlobs.push(blob);
+            added++;
+            if (pendingBlobs.length >= 10) {
+              await flushBlobs();
+            }
           }
-        };
-        reader.readAsDataURL(file);
-      });
+          processed++;
+          updateUiProgress();
+        }
+      }
+
+      const workers = Array.from({ length: Math.min(CONCURRENCY, files.length) }, () => worker());
+      await Promise.all(workers);
+      await flushBlobs();
+
+      revokeFolderPhotoCache(code);
+      const totalInIdb = await countFolderPhotosInIdb(code);
+      const inlineCount = (b.photos || []).filter(src => typeof src === 'string' && !src.startsWith('blob:')).length;
+      b.photoCount = inlineCount + totalInIdb;
+      if (added > 0) b.status = 'Sesi Foto Selesai';
+
+      saveState();
+      renderAdminBookings();
+      showToast(`${added} foto berhasil diunggah ke folder ${code} (Total: ${b.photoCount} foto)!`, 'success');
     }
 
     function renderAdminPackages() {
@@ -3096,33 +3371,61 @@
       showToast(`Tema website diubah ke ${theme}!`, 'success');
     }
 
-    function uploadAdminCanvaTemplate(e) {
+    function addCanvaFilesToState(files) {
+      return new Promise(resolve => {
+        if (!files || !files.length) return resolve(0);
+        const nameInput = document.getElementById('adminCanvaName');
+        const fileInput = document.getElementById('adminCanvaFile');
+        const baseName = nameInput ? nameInput.value.trim() : '';
+        let done = 0;
+        files.forEach((file, idx) => {
+          const reader = new FileReader();
+          reader.onload = async ev => {
+            const compressed = await compressImageDataUrl(ev.target.result, 1200, 0.88);
+            const tplName = baseName ? (files.length > 1 ? `${baseName} #${idx + 1}` : baseName) : file.name.replace(/\.[^.]+$/, '');
+            state.customTemplates.push({
+              id: 'ctpl-' + Date.now() + '-' + idx,
+              name: tplName,
+              overlaySrc: compressed,
+              badge: 'Canva Studio'
+            });
+            done++;
+            if (done === files.length) {
+              if (nameInput) nameInput.value = '';
+              if (fileInput) fileInput.value = '';
+              resolve(files.length);
+            }
+          };
+          reader.readAsDataURL(file);
+        });
+      });
+    }
+
+    async function uploadAdminCanvaTemplate(e) {
       const files = Array.from(e.target.files || []);
       if (!files.length) return;
-      const baseName = document.getElementById('adminCanvaName').value.trim();
-      let done = 0;
-      files.forEach((file, idx) => {
-        const reader = new FileReader();
-        reader.onload = async ev => {
-          const compressed = await compressImageDataUrl(ev.target.result, 1200, 0.88);
-          const tplName = baseName ? (files.length > 1 ? `${baseName} #${idx + 1}` : baseName) : file.name.replace(/\.[^.]+$/, '');
-          state.customTemplates.push({
-            id: 'ctpl-' + Date.now() + '-' + idx,
-            name: tplName,
-            overlaySrc: compressed,
-            badge: 'Canva Studio'
-          });
-          done++;
-          if (done === files.length) {
-            saveState();
-            document.getElementById('adminCanvaName').value = '';
-            e.target.value = '';
-            renderAdminCustomTemplates();
-            showToast(`${files.length} template frame Canva ditambahkan ke Editor Studio!`, 'success');
-          }
-        };
-        reader.readAsDataURL(file);
-      });
+      const count = await addCanvaFilesToState(files);
+      saveState();
+      renderAdminCustomTemplates();
+      showToast(`${count} template frame Canva ditambahkan ke Editor Studio!`, 'success');
+    }
+
+    async function saveCanvaTemplatesChanges() {
+      const fileInput = document.getElementById('adminCanvaFile');
+      const pendingFiles = fileInput ? Array.from(fileInput.files || []) : [];
+      let addedCount = 0;
+      if (pendingFiles.length) {
+        addedCount = await addCanvaFilesToState(pendingFiles);
+      }
+      saveState();
+      renderAdminCustomTemplates();
+      if (getCloudBaseUrl()) {
+        await pushPublicStateToCloud(true);
+      } else if (addedCount > 0) {
+        showToast(`${addedCount} template frame Canva berhasil disimpan & ditambahkan ke Editor Studio!`, 'success');
+      } else {
+        showToast('Perubahan template frame Canva berhasil disimpan ke Editor Studio!', 'success');
+      }
     }
 
     function renderAdminCustomTemplates() {
