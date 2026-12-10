@@ -854,10 +854,13 @@
                 <span class="text-xs font-semibold block">Midnight Studio</span>
               </button>
             </div>
-            <div class="border-t border-theme pt-3 space-y-2">
+            <div class="border-t border-theme pt-3 space-y-2.5">
               <label class="block text-xs font-semibold">Ganti Background Website dengan Foto</label>
               <input type="file" id="adminBgPhotoInput" accept="image/*" onchange="uploadWebsiteBgPhoto(event)" class="text-xs w-full" />
-              <button type="button" onclick="removeWebsiteBgPhoto()" class="px-3 py-1.5 rounded-lg border border-theme text-xs font-medium hover:bg-theme-surface-2">Hapus Background Foto</button>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="removeWebsiteBgPhoto()" class="px-3 py-1.5 rounded-lg border border-theme text-xs font-medium hover:bg-theme-surface-2">Hapus Background Foto</button>
+                <button type="button" onclick="saveThemeAndBgChanges()" class="bg-theme-accent px-4 py-1.5 rounded-lg text-xs font-semibold">Simpan Perubahan Tema</button>
+              </div>
             </div>
           </div>
 
@@ -886,6 +889,10 @@
               </label>
             </div>
             <div id="adminHeroSlidesList" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+            <button type="button" onclick="saveHeroSlidesChanges()" class="w-full bg-theme-accent py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5">
+              <i data-lucide="save" class="w-3.5 h-3.5"></i>
+              <span>Simpan Perubahan Foto &amp; Video Tampilan</span>
+            </button>
           </div>
 
           <div class="card-elevated p-6 space-y-4">
@@ -897,6 +904,10 @@
               <button type="button" onclick="resetShowcasePhotos()" class="px-3 py-1.5 rounded-lg border border-theme text-xs font-medium hover:bg-theme-surface-2">Reset Default</button>
             </div>
             <div id="adminShowcaseGrid" class="grid grid-cols-3 gap-3"></div>
+            <button type="button" onclick="saveShowcaseChanges()" class="w-full bg-theme-accent py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5">
+              <i data-lucide="save" class="w-3.5 h-3.5"></i>
+              <span>Simpan Perubahan Foto Galeri</span>
+            </button>
           </div>
 
           <div class="card-elevated p-6 flex flex-wrap items-center justify-between gap-4 md:col-span-2">
@@ -1224,6 +1235,7 @@
 
     const syncChannel = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('nbs_studio_sync') : null;
     let cloudPushTimer = null;
+    let isMediaUploading = false;
 
     function getPublicStoreSnapshot(srcState = state) {
       const snap = {};
@@ -1398,7 +1410,15 @@
       };
 
       try {
-        localStorage.setItem('nbs_studio_state_v1', JSON.stringify(state));
+        const hasHeavyMedia = Boolean(state.bgImage)
+          || (state.heroSlides || []).some(s => s.src && s.src.length > 150000)
+          || (state.showcasePhotos || []).some(s => s && s.length > 150000)
+          || (state.customTemplates || []).some(t => t.overlaySrc && t.overlaySrc.length > 150000);
+        if (hasHeavyMedia) {
+          localStorage.setItem('nbs_studio_state_v1', JSON.stringify(compactFallback));
+        } else {
+          localStorage.setItem('nbs_studio_state_v1', JSON.stringify(state));
+        }
       } catch (e) {
         try {
           localStorage.setItem('nbs_studio_state_v1', JSON.stringify(compactFallback));
@@ -1498,9 +1518,13 @@
       applyTypography();
       saveState();
       if (getCloudBaseUrl()) {
-        await pushPublicStateToCloud(false);
+        const ok = await pushPublicStateToCloud(false);
+        showToast(ok
+          ? 'Semua perubahan disimpan & langsung sinkron ke semua HP!'
+          : 'Tersimpan di HP ini, namun gagal kirim ke Cloud Sync.', ok ? 'success' : 'error');
+      } else {
+        showToast('Tersimpan di browser ini. Untuk tampil di HP lain, hubungkan Cloud Sync atau klik Unduh index.html Terbaru.', 'info');
       }
-      showToast('Semua perubahan Admin berhasil disimpan & diterapkan ke website customer!', 'success');
     }
 
     async function handleCrossTabSync() {
@@ -1587,13 +1611,30 @@
     function uploadWebsiteBgPhoto(e) {
       const file = e.target.files[0];
       if (!file) return;
+      isMediaUploading = true;
       const reader = new FileReader();
       reader.onload = async ev => {
-        state.bgImage = await compressImageDataUrl(ev.target.result, 1400, 0.78);
-        applyTheme(state.theme);
-        showToast('Background website berhasil diganti dengan foto!', 'success');
+        try {
+          state.bgImage = await compressImageDataUrl(ev.target.result, 1200, 0.75);
+          applyTheme(state.theme, true);
+          saveState();
+          showToast('Background foto diterapkan! Klik Simpan Perubahan Tema untuk sinkronisasi.', 'success');
+        } finally {
+          isMediaUploading = false;
+        }
       };
+      reader.onerror = () => { isMediaUploading = false; };
       reader.readAsDataURL(file);
+    }
+
+    async function saveThemeAndBgChanges() {
+      applyTheme(state.theme || 'cream', true);
+      saveState();
+      if (getCloudBaseUrl()) {
+        await pushPublicStateToCloud(true);
+      } else {
+        showToast('Tema & background disimpan di perangkat ini. Untuk HP lain, gunakan Cloud Sync atau Unduh index.html Terbaru.', 'info');
+      }
     }
 
     function removeWebsiteBgPhoto() {
@@ -1618,7 +1659,10 @@
       if (!stage || !slide) return;
 
       if (slide.type === 'video') {
-        stage.innerHTML = `<video src="${slide.src}" controls autoplay muted loop playsinline class="w-full h-full object-cover bg-black"></video>`;
+        const homeHidden = document.getElementById('view-home')?.classList.contains('hidden');
+        stage.innerHTML = homeHidden
+          ? `<div class="w-full h-full flex items-center justify-center bg-black text-white text-xs">Video Siap Diputar</div>`
+          : `<video src="${slide.src}" controls autoplay muted loop playsinline preload="metadata" class="w-full h-full object-cover bg-black"></video>`;
       } else {
         stage.innerHTML = `<img src="${slide.src}" alt="${slide.caption || 'NBS Studio'}" class="w-full h-full object-cover transition duration-500" />`;
       }
@@ -3102,31 +3146,66 @@
       const files = Array.from(e.target.files || []);
       if (!files.length) return;
       const customCaption = document.getElementById('newSlideCaption').value.trim();
+      const validFiles = [];
+      for (const file of files) {
+        if (file.type.startsWith('video/') && file.size > 8 * 1024 * 1024) {
+          showToast(`Video "${file.name}" melebihi 8 MB. Kompres video agar HP tidak berat/reload otomatis.`, 'error');
+          continue;
+        }
+        validFiles.push(file);
+      }
+      if (!validFiles.length) {
+        e.target.value = '';
+        return;
+      }
+      isMediaUploading = true;
       let done = 0;
-      files.forEach((file, idx) => {
+      validFiles.forEach((file, idx) => {
         const isVideo = file.type.startsWith('video/');
         const reader = new FileReader();
         reader.onload = async ev => {
-          const mediaSrc = isVideo ? ev.target.result : await compressImageDataUrl(ev.target.result, 1280, 0.82);
-          state.heroSlides = state.heroSlides || [...DEFAULT_HERO_SLIDES];
-          state.heroSlides.push({
-            id: 'sl-' + Date.now() + '-' + idx,
-            type: isVideo ? 'video' : 'image',
-            src: mediaSrc,
-            caption: customCaption || (isVideo ? 'Video Momen NBS Studio' : 'Hasil Foto NBS Studio')
-          });
-          done++;
-          if (done === files.length) {
-            saveState();
-            document.getElementById('newSlideCaption').value = '';
-            e.target.value = '';
-            renderAdminShowcaseAndBanks();
-            renderHeroSlider();
-            showToast(`${files.length} slide berhasil ditambahkan ke beranda!`, 'success');
+          try {
+            const mediaSrc = isVideo ? ev.target.result : await compressImageDataUrl(ev.target.result, 1080, 0.78);
+            state.heroSlides = state.heroSlides || [...DEFAULT_HERO_SLIDES];
+            state.heroSlides.push({
+              id: 'sl-' + Date.now() + '-' + idx,
+              type: isVideo ? 'video' : 'image',
+              src: mediaSrc,
+              caption: customCaption || (isVideo ? 'Video Momen NBS Studio' : 'Hasil Foto NBS Studio')
+            });
+          } finally {
+            done++;
+            if (done === validFiles.length) {
+              isMediaUploading = false;
+              saveState();
+              document.getElementById('newSlideCaption').value = '';
+              e.target.value = '';
+              showToast(`${validFiles.length} slide ditambahkan! Klik "Simpan Perubahan Foto & Video Tampilan".`, 'success');
+            }
           }
+        };
+        reader.onerror = () => {
+          done++;
+          if (done === validFiles.length) isMediaUploading = false;
         };
         reader.readAsDataURL(file);
       });
+    }
+
+    async function saveHeroSlidesChanges() {
+      const captionInputs = document.querySelectorAll('[data-slide-caption]');
+      if (captionInputs.length && Array.isArray(state.heroSlides)) {
+        captionInputs.forEach(inp => {
+          const sl = state.heroSlides.find(x => x.id === inp.dataset.slideCaption);
+          if (sl) sl.caption = inp.value.trim() || sl.caption;
+        });
+      }
+      saveState();
+      if (getCloudBaseUrl()) {
+        await pushPublicStateToCloud(true);
+      } else {
+        showToast('Perubahan foto & video tampilan disimpan! Untuk HP lain, gunakan Cloud Sync atau Unduh index.html Terbaru.', 'info');
+      }
     }
 
     function deleteHeroSlide(id) {
@@ -3154,11 +3233,11 @@
           <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-theme-surface-2 border border-theme">
             <div class="flex items-center gap-2.5 min-w-0">
               ${sl.type === 'video'
-                ? `<video src="${sl.src}" class="w-12 h-12 rounded-lg object-cover bg-black shrink-0"></video>`
+                ? `<video src="${sl.src}" preload="metadata" muted class="w-12 h-12 rounded-lg object-cover bg-black shrink-0"></video>`
                 : `<img src="${sl.src}" alt="Slide" class="w-12 h-12 rounded-lg object-cover shrink-0" />`}
               <div class="min-w-0">
                 <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-theme-accent-soft">${sl.type === 'video' ? 'VIDEO' : 'FOTO'}</span>
-                <p class="text-xs font-medium truncate mt-0.5">${sl.caption || '-'}</p>
+                <input type="text" data-slide-caption="${sl.id}" value="${(sl.caption || '').replace(/"/g, '&quot;')}" class="input-field text-xs py-1 px-2 mt-1 w-full" placeholder="Caption slide..." />
               </div>
             </div>
             <button type="button" onclick="deleteHeroSlide('${sl.id}')" class="p-1.5 text-red-600 shrink-0 hover:bg-red-50 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
@@ -3219,18 +3298,31 @@
     function replaceShowcasePhoto(index, e) {
       const file = e.target.files[0];
       if (!file) return;
+      isMediaUploading = true;
       const reader = new FileReader();
       reader.onload = async ev => {
-        if (!state.showcasePhotos || state.showcasePhotos.length !== 3) {
-          state.showcasePhotos = [...DEFAULT_SHOWCASE];
+        try {
+          if (!state.showcasePhotos || state.showcasePhotos.length !== 3) {
+            state.showcasePhotos = [...DEFAULT_SHOWCASE];
+          }
+          state.showcasePhotos[index] = await compressImageDataUrl(ev.target.result, 960, 0.78);
+          saveState();
+          showToast(`Foto galeri #${index + 1} diganti! Klik "Simpan Perubahan Foto Galeri".`, 'success');
+        } finally {
+          isMediaUploading = false;
         }
-        state.showcasePhotos[index] = await compressImageDataUrl(ev.target.result, 1080, 0.82);
-        saveState();
-        renderAdminShowcaseAndBanks();
-        renderHome();
-        showToast(`Foto galeri beranda #${index + 1} berhasil diganti!`, 'success');
       };
+      reader.onerror = () => { isMediaUploading = false; };
       reader.readAsDataURL(file);
+    }
+
+    async function saveShowcaseChanges() {
+      saveState();
+      if (getCloudBaseUrl()) {
+        await pushPublicStateToCloud(true);
+      } else {
+        showToast('Perubahan foto galeri disimpan! Untuk HP lain, gunakan Cloud Sync atau Unduh index.html Terbaru.', 'info');
+      }
     }
 
     function resetShowcasePhotos() {
@@ -3327,11 +3419,11 @@
     });
 
     window.addEventListener('focus', () => {
-      if (getCloudBaseUrl()) pullPublicStateFromCloud(false);
+      if (!isMediaUploading && getCloudBaseUrl()) pullPublicStateFromCloud(false);
     });
 
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && getCloudBaseUrl()) {
+      if (!isMediaUploading && document.visibilityState === 'visible' && getCloudBaseUrl()) {
         pullPublicStateFromCloud(false);
       }
     });
