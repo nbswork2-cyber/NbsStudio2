@@ -503,7 +503,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <!-- Left: Customer Photo Folder -->
           <div class="lg:col-span-3 card-elevated p-4 space-y-3">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2">
               <h3 class="font-semibold text-sm flex items-center gap-1.5">
                 <i data-lucide="images" class="w-4 h-4 text-theme-accent"></i>
                 <span>Folder Foto Anda</span>
@@ -1363,8 +1363,14 @@
     async function ensureBookingPhotosLoaded(booking) {
       if (!booking) return [];
       const inlinePhotos = (booking.photos || []).filter(src => typeof src === 'string' && !src.startsWith('blob:'));
-      const idbUrls = await getFolderPhotoUrlsFromIdb(booking.code);
-      const combined = [...inlinePhotos, ...idbUrls];
+      let idbUrls = await getFolderPhotoUrlsFromIdb(booking.code);
+      let combined = [...inlinePhotos, ...idbUrls];
+      if (combined.length < (Number(booking.photoCount) || 0) && getCloudBaseUrl()) {
+        const remotePhotos = await pullFolderPhotosFromCloud(booking.code);
+        if (remotePhotos.length) {
+          combined = remotePhotos;
+        }
+      }
       booking.photos = combined;
       booking.photoCount = Math.max(Number(booking.photoCount) || 0, combined.length);
       return combined;
@@ -1452,6 +1458,13 @@
       }
     }
 
+    function sanitizeBookingForSync(booking) {
+      const copy = { ...booking };
+      copy.photos = (booking.photos || []).filter(src => typeof src === 'string' && !src.startsWith('blob:'));
+      copy.photoCount = getBookingPhotoCount(booking);
+      return copy;
+    }
+
     async function pushBookingToCloud(booking) {
       const base = getCloudBaseUrl();
       if (!base || !booking || !booking.code) return;
@@ -1459,9 +1472,75 @@
         await fetch(`${base}/nbs_studio_bookings/${encodeURIComponent(booking.code)}.json`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(booking)
+          body: JSON.stringify(sanitizeBookingForSync(booking))
         });
       } catch (e) {}
+    }
+
+    async function deleteBookingFromCloud(code) {
+      const base = getCloudBaseUrl();
+      if (!base || !code) return;
+      try {
+        await fetch(`${base}/nbs_studio_bookings/${encodeURIComponent(code)}.json`, { method: 'DELETE' });
+        await fetch(`${base}/nbs_studio_folder_photos/${encodeURIComponent(code)}.json`, { method: 'DELETE' });
+      } catch (e) {}
+    }
+
+    function blobToDataUrl(blob) {
+      return new Promise(resolve => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.onerror = () => resolve(null);
+        r.readAsDataURL(blob);
+      });
+    }
+
+    async function pushFolderPhotosToCloud(code) {
+      const base = getCloudBaseUrl();
+      if (!base || !code) return false;
+      try {
+        const idb = await openNbsDb();
+        const records = await new Promise(resolve => {
+          const tx = idb.transaction('folderPhotos', 'readonly');
+          const idx = tx.objectStore('folderPhotos').index('byCode');
+          const req = idx.getAll(IDBKeyRange.only(code));
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => resolve([]);
+        });
+        records.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+        const dataUrls = [];
+        for (const rec of records) {
+          if (rec && rec.blob) {
+            const dUrl = await blobToDataUrl(rec.blob);
+            if (dUrl) dataUrls.push(dUrl);
+          }
+        }
+        const b = state.bookings.find(x => x.code === code);
+        const inlinePhotos = (b?.photos || []).filter(src => typeof src === 'string' && !src.startsWith('blob:'));
+        const allPhotos = [...inlinePhotos, ...dataUrls];
+        await fetch(`${base}/nbs_studio_folder_photos/${encodeURIComponent(code)}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ updatedAt: Date.now(), photos: allPhotos })
+        });
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function pullFolderPhotosFromCloud(code) {
+      const base = getCloudBaseUrl();
+      if (!base || !code) return [];
+      try {
+        const res = await fetch(`${base}/nbs_studio_folder_photos/${encodeURIComponent(code)}.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return [];
+        const data = await res.json();
+        if (data && Array.isArray(data.photos)) return data.photos;
+        return [];
+      } catch (e) {
+        return [];
+      }
     }
 
     async function pullPublicStateFromCloud(showFeedback = false) {
@@ -1492,8 +1571,14 @@
                 const map = new Map((state.bookings || []).map(b => [b.code, b]));
                 remoteBookings.forEach(rb => {
                   const existing = map.get(rb.code);
-                  if (!existing || (rb.photos && rb.photos.length > (existing.photos?.length || 0))) {
+                  if (!existing) {
                     map.set(rb.code, rb);
+                  } else {
+                    const rbUpdated = Number(rb.photosUpdatedAt) || 0;
+                    const exUpdated = Number(existing.photosUpdatedAt) || 0;
+                    if (rbUpdated >= exUpdated || getBookingPhotoCount(rb) > getBookingPhotoCount(existing)) {
+                      map.set(rb.code, { ...existing, ...rb });
+                    }
                   }
                 });
                 state.bookings = Array.from(map.values()).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
@@ -1650,6 +1735,18 @@
       renderBookingPage();
       renderEditorControls();
       renderEditorGate();
+      if (editorState.sessionCode) {
+        const activeB = state.bookings.find(b => b.code === editorState.sessionCode);
+        if (activeB) {
+          ensureBookingPhotosLoaded(activeB).then(photos => {
+            if (editorState.sessionCode === activeB.code) {
+              const metaEl = document.getElementById('activeSessionMeta');
+              if (metaEl) metaEl.textContent = `${activeB.packageName} • ${photos.length} foto di folder`;
+              renderCustomerPhotoFolder(photos);
+            }
+          });
+        }
+      }
       if (state.isAdminLoggedIn) {
         renderAdminStats();
         renderAdminPrintQueue();
@@ -2102,10 +2199,24 @@
       }
     }
 
-    function unlockEditorSession(e) {
+    async function unlockEditorSession(e) {
       e.preventDefault();
       const code = document.getElementById('editorCodeInput').value.trim().toUpperCase();
       const err = document.getElementById('editorGateError');
+      if (getCloudBaseUrl()) {
+        try {
+          const res = await fetch(`${getCloudBaseUrl()}/nbs_studio_bookings/${encodeURIComponent(code)}.json?t=${Date.now()}`, { cache: 'no-store' });
+          if (res.ok) {
+            const rb = await res.json();
+            if (rb && rb.code) {
+              const idx = state.bookings.findIndex(b => b.code.toUpperCase() === code);
+              if (idx >= 0) state.bookings[idx] = { ...state.bookings[idx], ...rb };
+              else state.bookings.unshift(rb);
+              saveState({ skipCloud: true, skipTimestamp: true });
+            }
+          }
+        } catch (ex) {}
+      }
       const booking = state.bookings.find(b => b.code.toUpperCase() === code);
 
       if (!booking) {
@@ -3035,9 +3146,9 @@
               <option value="Terkonfirmasi" ${b.status === 'Terkonfirmasi' ? 'selected' : ''}>Terkonfirmasi</option>
               <option value="Sesi Foto Selesai" ${b.status === 'Sesi Foto Selesai' ? 'selected' : ''}>Sesi Foto Selesai</option>
             </select>
-            <label class="cursor-pointer bg-theme-accent px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5" title="Pilih banyak foto sekaligus tanpa batas">
-              <i data-lucide="images" class="w-3.5 h-3.5"></i>
-              <span>Unggah Foto</span>
+            <label class="cursor-pointer bg-theme-accent px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5" title="Pilih &amp; tambahkan banyak foto sekaligus tanpa batas">
+              <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+              <span>${getBookingPhotoCount(b) > 0 ? 'Tambahkan Foto' : 'Unggah Foto'}</span>
               <input type="file" multiple accept="image/*" onchange="uploadFolderPhotos('${b.code}', event)" class="hidden" />
             </label>
             <label class="cursor-pointer px-3.5 py-2 rounded-xl border border-[var(--accent)] text-theme-accent bg-theme-surface-2 text-xs font-semibold flex items-center gap-1.5 hover:bg-theme-accent-soft" title="Pilih langsung 1 folder penuh dari komputer/HP">
@@ -3069,8 +3180,13 @@
       if (!b) return;
       b.photos = [];
       b.photoCount = 0;
+      b.photosUpdatedAt = Date.now();
       await deleteFolderPhotosFromIdb(code);
       saveState();
+      if (getCloudBaseUrl()) {
+        await pushBookingToCloud(b);
+        await pushFolderPhotosToCloud(code);
+      }
       renderAdminBookings();
       showToast(`Folder foto ${code} telah dihapus!`, 'success');
     }
@@ -3110,7 +3226,7 @@
       const pkgId = document.getElementById('walkinPkg').value;
       const pkg = state.packages.find(p => p.id === pkgId) || state.packages[0];
       const code = generateBookingCode();
-      state.bookings.unshift({
+      const newWalkin = {
         code,
         name,
         date: new Date().toISOString().slice(0, 10),
@@ -3120,9 +3236,12 @@
         total: pkg ? pkg.price : 0,
         paymentMethod: 'Cash',
         status: 'Terkonfirmasi',
+        createdAtMs: Date.now(),
         photos: []
-      });
+      };
+      state.bookings.unshift(newWalkin);
       saveState();
+      pushBookingToCloud(newWalkin);
       e.target.reset();
       renderAdminBookings();
       renderAdminStats();
@@ -3133,6 +3252,7 @@
       state.bookings = state.bookings.filter(x => x.code !== code);
       await deleteFolderPhotosFromIdb(code);
       saveState();
+      deleteBookingFromCloud(code);
       renderAdminBookings();
       renderAdminStats();
       showToast(`Data sesi ${code} dihapus!`, 'success');
@@ -3150,7 +3270,9 @@
       const input = document.getElementById(`driveUrl-${code}`);
       if (!b || !input) return;
       b.driveUrl = input.value.trim();
+      b.photosUpdatedAt = Date.now();
       saveState();
+      pushBookingToCloud(b);
       showToast(`Link Google Drive untuk ${code} disimpan!`, 'success');
     }
 
@@ -3185,7 +3307,9 @@
       const b = state.bookings.find(x => x.code === code);
       if (!b) return;
       b.status = status;
+      b.photosUpdatedAt = Date.now();
       saveState();
+      pushBookingToCloud(b);
       renderAdminBookings();
       renderAdminStats();
       renderAdminOmset();
@@ -3258,11 +3382,16 @@
       const totalInIdb = await countFolderPhotosInIdb(code);
       const inlineCount = (b.photos || []).filter(src => typeof src === 'string' && !src.startsWith('blob:')).length;
       b.photoCount = inlineCount + totalInIdb;
+      b.photosUpdatedAt = Date.now();
       if (added > 0) b.status = 'Sesi Foto Selesai';
 
       saveState();
+      if (getCloudBaseUrl()) {
+        await pushBookingToCloud(b);
+        await pushFolderPhotosToCloud(code);
+      }
       renderAdminBookings();
-      showToast(`${added} foto berhasil diunggah ke folder ${code} (Total: ${b.photoCount} foto)!`, 'success');
+      showToast(`${added} foto berhasil ditambahkan & disinkronkan ke folder ${code} (Total: ${b.photoCount} foto)!`, 'success');
     }
 
     function renderAdminPackages() {
