@@ -978,6 +978,29 @@
               <button type="submit" class="bg-theme-accent px-5 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap">Simpan Link Drive</button>
             </div>
           </form>
+
+          <div class="card-elevated p-6 space-y-4 md:col-span-2 border-2 border-[var(--accent)]/30">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <i data-lucide="globe" class="w-5 h-5 text-theme-accent"></i>
+                <h3 class="font-semibold text-base">Cloud Sync Real-Time (Lintas Perangkat &amp; Link)</h3>
+              </div>
+              <span id="cloudSyncStatusBadge" class="text-[11px] px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 font-semibold">Cloud Sync Aktif</span>
+            </div>
+            <p class="text-xs text-theme-muted leading-relaxed">
+              Terhubung ke Firebase Realtime Database agar setiap perubahan Admin (nomor rekening, foto, diskon, paket, tema) langsung sinkron otomatis ke semua website customer.
+            </p>
+            <form onsubmit="saveCloudSyncSettings(event)" class="p-4 rounded-xl bg-theme-surface-2 space-y-3">
+              <label for="adminCloudSyncUrl" class="text-xs font-bold block">URL Firebase Realtime Database</label>
+              <input type="url" id="adminCloudSyncUrl" value="https://nbswork2-69e59-default-rtdb.asia-southeast1.firebasedatabase.app" placeholder="https://nbswork2-69e59-default-rtdb.asia-southeast1.firebasedatabase.app" class="input-field text-xs" />
+              <div class="flex flex-wrap gap-2">
+                <button type="submit" class="bg-theme-accent px-4 py-2 rounded-xl text-xs font-semibold">Simpan &amp; Sinkronkan</button>
+                <button type="button" onclick="pullFromCloudManual()" class="px-3 py-2 rounded-xl border border-theme text-xs font-medium hover:bg-theme-surface">Tarik Data Cloud</button>
+                <button type="button" onclick="copyShareLink('customer')" class="px-3 py-2 rounded-xl border border-theme text-xs font-medium hover:bg-theme-surface">Salin Link Customer</button>
+                <button type="button" onclick="copyShareLink('admin')" class="px-3 py-2 rounded-xl border border-theme text-xs font-medium hover:bg-theme-surface">Salin Link Admin</button>
+              </div>
+            </form>
+          </div>
         </div>
       </div>
     </section>
@@ -1129,6 +1152,16 @@
       { bank: 'Bank BRI', number: '0088-0102-3456-501', holder: 'NBS Studio' }
     ];
 
+    const PUBLIC_STORE_KEYS = [
+      'theme', 'bgImage', 'packages', 'discounts', 'customTemplates',
+      'showcasePhotos', 'heroSlides', 'bankAccounts', 'googleDriveRootUrl',
+      'fontStyle', 'fontSize', 'heroTitle', 'heroSubtitle', 'cloudSyncUrl', 'updatedAt'
+    ];
+
+    const EMBEDDED_STATE = (typeof window !== 'undefined' && window.__NBS_EMBEDDED_STATE__ && typeof window.__NBS_EMBEDDED_STATE__ === 'object')
+      ? window.__NBS_EMBEDDED_STATE__
+      : null;
+
     let state = {
       theme: 'cream',
       bgImage: null,
@@ -1145,7 +1178,10 @@
       fontSize: '16px',
       heroTitle: DEFAULT_HERO_TITLE,
       heroSubtitle: DEFAULT_HERO_SUBTITLE,
-      isAdminLoggedIn: false
+      cloudSyncUrl: 'https://nbswork2-69e59-default-rtdb.asia-southeast1.firebasedatabase.app',
+      updatedAt: 0,
+      isAdminLoggedIn: false,
+      ...(EMBEDDED_STATE || {})
     };
 
     let currentHeroSlide = 0;
@@ -1186,47 +1222,199 @@
       });
     }
 
+    const syncChannel = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('nbs_studio_sync') : null;
+    let cloudPushTimer = null;
+
+    function getPublicStoreSnapshot(srcState = state) {
+      const snap = {};
+      PUBLIC_STORE_KEYS.forEach(k => {
+        if (srcState[k] !== undefined) snap[k] = srcState[k];
+      });
+      snap.updatedAt = Number(srcState.updatedAt) || Date.now();
+      return snap;
+    }
+
+    function getCloudBaseUrl() {
+      let url = (state.cloudSyncUrl || '').trim();
+      if (!url) return '';
+      if (!/^https:\/\//i.test(url)) return '';
+      return url.replace(/\/+$/, '');
+    }
+
+    function updateCloudSyncBadge(statusText, isSuccess = false) {
+      const badge = document.getElementById('cloudSyncStatusBadge');
+      if (!badge) return;
+      badge.textContent = statusText;
+      badge.className = isSuccess
+        ? 'text-[11px] px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 font-semibold'
+        : 'text-[11px] px-2.5 py-1 rounded-full bg-theme-surface-2 font-semibold';
+    }
+
+    async function pushPublicStateToCloud(showFeedback = false) {
+      const base = getCloudBaseUrl();
+      if (!base) return false;
+      try {
+        const payload = getPublicStoreSnapshot();
+        const res = await fetch(`${base}/nbs_studio_public.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        updateCloudSyncBadge('Cloud Sync Aktif', true);
+        if (showFeedback) showToast('Perubahan berhasil disinkronkan ke Cloud!', 'success');
+        return true;
+      } catch (err) {
+        updateCloudSyncBadge('Cloud Sync Gagal');
+        if (showFeedback) showToast('Gagal terhubung ke Cloud Sync. Periksa URL Firebase Anda.', 'error');
+        return false;
+      }
+    }
+
+    async function pushBookingToCloud(booking) {
+      const base = getCloudBaseUrl();
+      if (!base || !booking || !booking.code) return;
+      try {
+        await fetch(`${base}/nbs_studio_bookings/${encodeURIComponent(booking.code)}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(booking)
+        });
+      } catch (e) {}
+    }
+
+    async function pullPublicStateFromCloud(showFeedback = false) {
+      const base = getCloudBaseUrl();
+      if (!base) return false;
+      try {
+        const res = await fetch(`${base}/nbs_studio_public.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const remote = await res.json();
+        let changed = false;
+        if (remote && typeof remote === 'object') {
+          const remoteTs = Number(remote.updatedAt) || 0;
+          const localTs = Number(state.updatedAt) || 0;
+          if (remoteTs >= localTs || localTs === 0) {
+            PUBLIC_STORE_KEYS.forEach(k => {
+              if (remote[k] !== undefined) state[k] = remote[k];
+            });
+            changed = true;
+          }
+        }
+        if (state.isAdminLoggedIn) {
+          try {
+            const bRes = await fetch(`${base}/nbs_studio_bookings.json?t=${Date.now()}`, { cache: 'no-store' });
+            if (bRes.ok) {
+              const bData = await bRes.json();
+              if (bData && typeof bData === 'object') {
+                const remoteBookings = Object.values(bData).filter(Boolean);
+                const map = new Map((state.bookings || []).map(b => [b.code, b]));
+                remoteBookings.forEach(rb => {
+                  const existing = map.get(rb.code);
+                  if (!existing || (rb.photos && rb.photos.length > (existing.photos?.length || 0))) {
+                    map.set(rb.code, rb);
+                  }
+                });
+                state.bookings = Array.from(map.values()).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+                changed = true;
+              }
+            }
+          } catch (e) {}
+        }
+        updateCloudSyncBadge('Cloud Sync Aktif', true);
+        if (changed) {
+          saveState({ skipCloud: true, skipTimestamp: true });
+          applyTheme(state.theme, true);
+          applyTypography();
+        }
+        if (showFeedback) showToast('Data terbaru berhasil ditarik dari Cloud!', 'success');
+        return true;
+      } catch (err) {
+        updateCloudSyncBadge('Cloud Sync Terputus');
+        if (showFeedback) showToast('Gagal menarik data dari Cloud.', 'error');
+        return false;
+      }
+    }
+
+    function scheduleCloudPush() {
+      if (!getCloudBaseUrl()) return;
+      clearTimeout(cloudPushTimer);
+      cloudPushTimer = setTimeout(() => { pushPublicStateToCloud(false); }, 350);
+    }
+
     async function loadState() {
+      let localParsed = null;
+      let idbData = null;
       try {
         const saved = localStorage.getItem('nbs_studio_state_v1');
-        if (saved) {
-          state = { ...state, ...JSON.parse(saved) };
-        }
+        if (saved) localParsed = JSON.parse(saved);
       } catch (e) {}
       try {
         const idb = await openNbsDb();
         const tx = idb.transaction('appState', 'readonly');
         const req = tx.objectStore('appState').get('main');
-        const idbData = await new Promise(res => {
+        idbData = await new Promise(res => {
           req.onsuccess = () => res(req.result);
           req.onerror = () => res(null);
         });
-        if (idbData) {
-          state = { ...state, ...idbData };
-        }
       } catch (e) {}
+
+      const mergedLocal = { ...(localParsed || {}), ...(idbData || {}) };
+      const embeddedTs = Number(EMBEDDED_STATE?.updatedAt) || 0;
+      const localTs = Number(mergedLocal.updatedAt) || 0;
+
+      if (EMBEDDED_STATE && embeddedTs > localTs) {
+        state = { ...state, ...mergedLocal, ...EMBEDDED_STATE, isAdminLoggedIn: Boolean(mergedLocal.isAdminLoggedIn) };
+      } else {
+        state = { ...state, ...mergedLocal };
+      }
+      if (!state.cloudSyncUrl || !state.cloudSyncUrl.trim()) {
+        state.cloudSyncUrl = 'https://nbswork2-69e59-default-rtdb.asia-southeast1.firebasedatabase.app';
+      }
     }
 
-    function saveState() {
+    function saveState(options = {}) {
+      if (!options.skipTimestamp) {
+        state.updatedAt = Date.now();
+      }
       openNbsDb().then(idb => {
         const tx = idb.transaction('appState', 'readwrite');
         tx.objectStore('appState').put(state, 'main');
       }).catch(() => {});
+
+      const compactFallback = {
+        theme: state.theme,
+        fontStyle: state.fontStyle,
+        fontSize: state.fontSize,
+        heroTitle: state.heroTitle,
+        heroSubtitle: state.heroSubtitle,
+        packages: state.packages,
+        discounts: state.discounts,
+        bankAccounts: state.bankAccounts,
+        googleDriveRootUrl: state.googleDriveRootUrl,
+        cloudSyncUrl: state.cloudSyncUrl,
+        updatedAt: state.updatedAt,
+        isAdminLoggedIn: state.isAdminLoggedIn
+      };
+
       try {
         localStorage.setItem('nbs_studio_state_v1', JSON.stringify(state));
       } catch (e) {
         try {
-          localStorage.setItem('nbs_studio_state_v1', JSON.stringify({
-            theme: state.theme,
-            typography: state.typography,
-            packages: state.packages,
-            discounts: state.discounts,
-            bankAccounts: state.bankAccounts,
-            driveRootUrl: state.driveRootUrl,
-            isAdminLoggedIn: state.isAdminLoggedIn
-          }));
+          localStorage.setItem('nbs_studio_state_v1', JSON.stringify(compactFallback));
         } catch (e2) {}
       }
+
+      if (!options.fromSync && syncChannel) {
+        try {
+          syncChannel.postMessage({ type: 'STATE_UPDATED', updatedAt: state.updatedAt });
+        } catch (e) {}
+      }
+
+      if (!options.skipCloud && state.isAdminLoggedIn && getCloudBaseUrl()) {
+        scheduleCloudPush();
+      }
+
       syncAllViews();
     }
 
@@ -1267,23 +1455,71 @@
         renderAdminCustomTemplates();
         renderAdminShowcaseAndBanks();
       }
-    }
-
-    function saveAllAdminChanges() {
-      saveState();
-      showToast('Semua perubahan Admin berhasil disimpan!', 'success');
-    }
-
-    window.addEventListener('storage', (ev) => {
-      if (ev.key === 'nbs_studio_state_v1' && ev.newValue) {
-        try {
-          const parsed = JSON.parse(ev.newValue);
-          const keepAdmin = state.isAdminLoggedIn;
-          state = { ...state, ...parsed, isAdminLoggedIn: keepAdmin };
-          syncAllViews();
-        } catch (e) {}
+      if (getCloudBaseUrl()) {
+        updateCloudSyncBadge('Cloud Sync Aktif', true);
+      } else {
+        updateCloudSyncBadge('Mode Lokal Browser', false);
       }
-    });
+    }
+
+    function readAdminSettingInputs() {
+      const b1Name = document.getElementById('bank1Name')?.value.trim();
+      const b1Num = document.getElementById('bank1Number')?.value.trim();
+      const b1Hold = document.getElementById('bank1Holder')?.value.trim();
+      const b2Name = document.getElementById('bank2Name')?.value.trim();
+      const b2Num = document.getElementById('bank2Number')?.value.trim();
+      const b2Hold = document.getElementById('bank2Holder')?.value.trim();
+      if (b1Name && b1Num) {
+        const list = [{ bank: b1Name, number: b1Num, holder: b1Hold || 'NBS Studio' }];
+        if (b2Name && b2Num) list.push({ bank: b2Name, number: b2Num, holder: b2Hold || b1Hold || 'NBS Studio' });
+        state.bankAccounts = list;
+      }
+      const fStyle = document.getElementById('adminFontStyle')?.value;
+      const fSize = document.getElementById('adminFontSize')?.value;
+      const hTitle = document.getElementById('adminHeroTitle')?.value.trim();
+      const hSub = document.getElementById('adminHeroSubtitle')?.value.trim();
+      if (fStyle) state.fontStyle = fStyle;
+      if (fSize) state.fontSize = fSize;
+      if (hTitle) state.heroTitle = hTitle;
+      if (hSub) state.heroSubtitle = hSub;
+
+      const drvUrl = document.getElementById('adminDriveRootUrl')?.value.trim();
+      if (drvUrl) state.googleDriveRootUrl = drvUrl;
+
+      const cUrl = document.getElementById('adminCloudSyncUrl')?.value.trim();
+      if (cUrl !== undefined && cUrl !== '') {
+        state.cloudSyncUrl = cUrl.replace(/\/+$/, '');
+      }
+    }
+
+    async function saveAllAdminChanges() {
+      readAdminSettingInputs();
+      applyTheme(state.theme || 'cream', true);
+      applyTypography();
+      saveState();
+      if (getCloudBaseUrl()) {
+        await pushPublicStateToCloud(false);
+      }
+      showToast('Semua perubahan Admin berhasil disimpan & diterapkan ke website customer!', 'success');
+    }
+
+    async function handleCrossTabSync() {
+      const keepAdmin = state.isAdminLoggedIn;
+      await loadState();
+      state.isAdminLoggedIn = keepAdmin;
+      applyTheme(state.theme || 'cream', true);
+      applyTypography();
+      syncAllViews();
+      if (state.isAdminLoggedIn) renderAdminView();
+    }
+
+    if (syncChannel) {
+      syncChannel.addEventListener('message', (ev) => {
+        if (ev.data && ev.data.type === 'STATE_UPDATED') {
+          handleCrossTabSync();
+        }
+      });
+    }
 
     // ==================== UTILITIES ====================
     function formatRp(num) {
@@ -1300,17 +1536,26 @@
       setTimeout(() => el.remove(), 3500);
     }
 
-    function navigate(view) {
+    function navigate(view, updateHash = true) {
+      const validView = ['home', 'booking', 'editor', 'admin'].includes(view) ? view : 'home';
       ['home', 'booking', 'editor', 'admin'].forEach(v => {
-        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== view);
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== validView);
       });
       document.querySelectorAll('[data-nav]').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.nav === view);
+        btn.classList.toggle('active', btn.dataset.nav === validView);
       });
-      if (view === 'home') renderHome();
-      if (view === 'booking') renderBookingPage();
-      if (view === 'editor') renderEditorGate();
-      if (view === 'admin') renderAdminView();
+      if (updateHash) {
+        try {
+          const targetHash = validView === 'home' ? '' : `#${validView}`;
+          if (window.location.hash !== targetHash) {
+            history.replaceState(null, '', targetHash || window.location.pathname + window.location.search);
+          }
+        } catch (e) {}
+      }
+      if (validView === 'home') renderHome();
+      if (validView === 'booking') renderBookingPage();
+      if (validView === 'editor') renderEditorGate();
+      if (validView === 'admin') renderAdminView();
       window.scrollTo({ top: 0, behavior: 'smooth' });
       lucide.createIcons();
     }
@@ -1336,15 +1581,15 @@
       } else {
         document.body.style.backgroundImage = 'none';
       }
-      saveState();
+      if (!skipSync) saveState();
     }
 
     function uploadWebsiteBgPhoto(e) {
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = ev => {
-        state.bgImage = ev.target.result;
+      reader.onload = async ev => {
+        state.bgImage = await compressImageDataUrl(ev.target.result, 1400, 0.78);
         applyTheme(state.theme);
         showToast('Background website berhasil diganti dengan foto!', 'success');
       };
@@ -1416,18 +1661,21 @@
         if (el) el.src = src;
       });
       const grid = document.getElementById('homePackagesGrid');
-      const activePromo = state.discounts.find(d => d.active);
+      const activePromos = state.discounts.filter(d => d.active);
       const banner = document.getElementById('activePromoBanner');
-      if (activePromo) {
+      if (activePromos.length) {
         banner.classList.remove('hidden');
-        const valText = activePromo.type === 'percent' ? `${activePromo.value}%` : formatRp(activePromo.value);
-        banner.textContent = `Promo Aktif: Kode ${activePromo.code} (Diskon ${valText})`;
+        banner.textContent = 'Promo Aktif: ' + activePromos.map(p => {
+          const valText = p.type === 'percent' ? `${p.value}%` : formatRp(p.value);
+          return `Kode ${p.code} (Diskon ${valText})`;
+        }).join(' • ');
       } else {
         banner.classList.add('hidden');
       }
 
       grid.innerHTML = state.packages.map(pkg => {
-        const autoDisc = state.discounts.find(d => d.active && (d.targetPkg === pkg.id));
+        const autoDisc = state.discounts.find(d => d.active && d.targetPkg === pkg.id)
+          || state.discounts.find(d => d.active && d.targetPkg === 'all');
         const finalPrice = autoDisc
           ? Math.max(0, autoDisc.type === 'percent' ? pkg.price * (1 - autoDisc.value / 100) : pkg.price - autoDisc.value)
           : pkg.price;
@@ -1500,7 +1748,8 @@
         feedback.textContent = `Kode ${disc.code} diterapkan! Hemat ${formatRp(amount)}.`;
         feedback.className = 'text-xs mt-1 text-emerald-600 font-medium';
       } else {
-        feedback.textContent = 'Tip: Coba kode NBSBARU jika aktif.';
+        const activeTip = state.discounts.find(d => d.active);
+        feedback.textContent = activeTip ? `Tip: Gunakan kode promo ${activeTip.code} jika berlaku.` : 'Masukkan kode promo jika tersedia.';
         feedback.className = 'text-xs mt-1 text-theme-muted';
       }
 
@@ -1578,6 +1827,7 @@
       booking.createdAtMs = Date.now();
       state.bookings.unshift(booking);
       saveState();
+      pushBookingToCloud(booking);
 
       const waText = encodeURIComponent(
         `Halo Admin NBS Studio Samarinda! Saya sudah melakukan booking:\n` +
@@ -2809,12 +3059,13 @@
       let done = 0;
       files.forEach((file, idx) => {
         const reader = new FileReader();
-        reader.onload = ev => {
+        reader.onload = async ev => {
+          const compressed = await compressImageDataUrl(ev.target.result, 1200, 0.88);
           const tplName = baseName ? (files.length > 1 ? `${baseName} #${idx + 1}` : baseName) : file.name.replace(/\.[^.]+$/, '');
           state.customTemplates.push({
             id: 'ctpl-' + Date.now() + '-' + idx,
             name: tplName,
-            overlaySrc: ev.target.result,
+            overlaySrc: compressed,
             badge: 'Canva Studio'
           });
           done++;
@@ -2855,12 +3106,13 @@
       files.forEach((file, idx) => {
         const isVideo = file.type.startsWith('video/');
         const reader = new FileReader();
-        reader.onload = ev => {
+        reader.onload = async ev => {
+          const mediaSrc = isVideo ? ev.target.result : await compressImageDataUrl(ev.target.result, 1280, 0.82);
           state.heroSlides = state.heroSlides || [...DEFAULT_HERO_SLIDES];
           state.heroSlides.push({
             id: 'sl-' + Date.now() + '-' + idx,
             type: isVideo ? 'video' : 'image',
-            src: ev.target.result,
+            src: mediaSrc,
             caption: customCaption || (isVideo ? 'Video Momen NBS Studio' : 'Hasil Foto NBS Studio')
           });
           done++;
@@ -2941,6 +3193,9 @@
         document.getElementById('adminHeroTitle').value = state.heroTitle || DEFAULT_HERO_TITLE;
         document.getElementById('adminHeroSubtitle').value = state.heroSubtitle || DEFAULT_HERO_SUBTITLE;
       }
+      if (document.getElementById('adminCloudSyncUrl')) {
+        document.getElementById('adminCloudSyncUrl').value = state.cloudSyncUrl || '';
+      }
     }
 
     function previewTypography() {
@@ -2965,11 +3220,11 @@
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = ev => {
+      reader.onload = async ev => {
         if (!state.showcasePhotos || state.showcasePhotos.length !== 3) {
           state.showcasePhotos = [...DEFAULT_SHOWCASE];
         }
-        state.showcasePhotos[index] = ev.target.result;
+        state.showcasePhotos[index] = await compressImageDataUrl(ev.target.result, 1080, 0.82);
         saveState();
         renderAdminShowcaseAndBanks();
         renderHome();
@@ -3010,24 +3265,99 @@
       renderAdminCustomTemplates();
     }
 
+    async function saveCloudSyncSettings(e) {
+      e.preventDefault();
+      const input = document.getElementById('adminCloudSyncUrl');
+      const raw = (input?.value || '').trim().replace(/\/+$/, '');
+      if (raw && !/^https:\/\//i.test(raw)) {
+        showToast('URL Cloud Sync harus diawali https://', 'error');
+        return;
+      }
+      state.cloudSyncUrl = raw;
+      saveState({ skipCloud: true });
+      if (raw) {
+        await pushPublicStateToCloud(true);
+      } else {
+        updateCloudSyncBadge('Mode Lokal Browser', false);
+        showToast('Cloud Sync dinonaktifkan. Menggunakan mode lokal.', 'info');
+      }
+    }
+
+    async function pullFromCloudManual() {
+      if (!getCloudBaseUrl()) {
+        showToast('Masukkan dan simpan URL Cloud Sync terlebih dahulu.', 'error');
+        return;
+      }
+      await pullPublicStateFromCloud(true);
+    }
+
+    function copyShareLink(target) {
+      const base = window.location.origin + window.location.pathname;
+      const cloudParam = getCloudBaseUrl() ? `?cloud=${encodeURIComponent(getCloudBaseUrl())}` : '';
+      const url = target === 'admin' ? `${base}${cloudParam}#admin` : `${base}${cloudParam}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => {
+          showToast(`Link ${target === 'admin' ? 'Admin' : 'Customer'} disalin!`, 'success');
+        }).catch(() => showToast('Salin URL: ' + url, 'info'));
+      } else {
+        showToast('Link: ' + url, 'info');
+      }
+    }
+
+    function resolveInitialView() {
+      const params = new URLSearchParams(window.location.search);
+      const qView = (params.get('view') || params.get('mode') || '').toLowerCase();
+      const hashView = (window.location.hash || '').replace('#', '').toLowerCase();
+      const target = ['home', 'booking', 'editor', 'admin'].includes(qView)
+        ? qView
+        : (['home', 'booking', 'editor', 'admin'].includes(hashView) ? hashView : 'home');
+      return target;
+    }
+
     // ==================== BOOT & AUTO-UPDATE ====================
-    window.addEventListener('storage', async ev => {
+    window.addEventListener('storage', (ev) => {
       if (ev.key === 'nbs_studio_state_v1') {
-        const keepLogin = state.isAdminLoggedIn;
-        await loadState();
-        state.isAdminLoggedIn = keepLogin;
-        applyTheme(state.theme, true);
-        applyTypography();
-        syncAllViews();
-        if (state.isAdminLoggedIn) renderAdminView();
+        handleCrossTabSync();
+      }
+    });
+
+    window.addEventListener('hashchange', () => {
+      const target = resolveInitialView();
+      navigate(target, false);
+    });
+
+    window.addEventListener('focus', () => {
+      if (getCloudBaseUrl()) pullPublicStateFromCloud(false);
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && getCloudBaseUrl()) {
+        pullPublicStateFromCloud(false);
       }
     });
 
     window.addEventListener('DOMContentLoaded', async () => {
       await loadState();
+      const params = new URLSearchParams(window.location.search);
+      const cloudParam = params.get('cloud');
+      if (cloudParam && /^https:\/\//i.test(cloudParam.trim())) {
+        state.cloudSyncUrl = cloudParam.trim().replace(/\/+$/, '');
+      }
       applyTheme(state.theme, true);
       applyTypography();
       syncAllViews();
+      const initialView = resolveInitialView();
+      if (initialView !== 'home') {
+        navigate(initialView, false);
+      }
+      if (getCloudBaseUrl()) {
+        await pullPublicStateFromCloud(false);
+        setInterval(() => {
+          if (document.visibilityState === 'visible' && getCloudBaseUrl()) {
+            pullPublicStateFromCloud(false);
+          }
+        }, 25000);
+      }
       lucide.createIcons();
     });
   </script>
