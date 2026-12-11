@@ -423,21 +423,12 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label class="block text-xs font-semibold uppercase tracking-wider text-theme-muted mb-1.5">Tanggal Sesi</label>
-              <input type="date" id="bookDate" required class="input-field" />
+              <input type="date" id="bookDate" required onchange="renderBookingTimeOptions()" class="input-field" />
             </div>
             <div>
-              <label class="block text-xs font-semibold uppercase tracking-wider text-theme-muted mb-1.5">Jam Sesi</label>
-              <select id="bookTime" required class="input-field">
-                <option value="10:00">10:00 WITA</option>
-                <option value="11:00">11:00 WITA</option>
-                <option value="13:00">13:00 WITA</option>
-                <option value="14:00">14:00 WITA</option>
-                <option value="15:00">15:00 WITA</option>
-                <option value="16:00">16:00 WITA</option>
-                <option value="17:00">17:00 WITA</option>
-                <option value="19:00">19:00 WITA</option>
-                <option value="20:00">20:00 WITA</option>
-              </select>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-theme-muted mb-1.5">Jam Sesi (Estimasi 30 Menit)</label>
+              <select id="bookTime" required class="input-field"></select>
+              <p id="bookTimeNote" class="text-[11px] mt-1 text-theme-muted">Durasi tiap sesi 30 menit agar jadwal antar customer tidak bertabrakan.</p>
             </div>
           </div>
 
@@ -614,9 +605,14 @@
             <div class="card-elevated p-3.5 w-full space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div id="slotSelectorButtons" class="flex flex-wrap gap-1.5"></div>
-                <button type="button" onclick="resetActiveSlotTransform()" class="px-2.5 py-1 rounded-lg border border-theme bg-theme-surface-2 text-[11px] font-semibold hover:border-[var(--accent)]">
-                  Reset Posisi
-                </button>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" id="slotFitToggleBtn" onclick="toggleActiveSlotFitMode()" class="px-2.5 py-1 rounded-lg border border-theme bg-theme-surface-2 text-[11px] font-semibold hover:border-[var(--accent)]">
+                    Mode: Penuh Kotak
+                  </button>
+                  <button type="button" onclick="resetActiveSlotTransform()" class="px-2.5 py-1 rounded-lg border border-theme bg-theme-surface-2 text-[11px] font-semibold hover:border-[var(--accent)]">
+                    Reset Posisi
+                  </button>
+                </div>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
                 <div class="space-y-1">
@@ -628,7 +624,7 @@
                       <button type="button" onclick="stepActiveSlotZoom(0.1)" class="w-5 h-5 rounded border border-theme bg-theme-surface-2 font-bold leading-none">+</button>
                     </div>
                   </div>
-                  <input type="range" id="slotZoomInput" min="1" max="2.5" step="0.05" value="1" oninput="updateActiveSlotTransform()" class="w-full accent-[var(--accent)]" />
+                  <input type="range" id="slotZoomInput" min="0.5" max="2.5" step="0.05" value="1" oninput="updateActiveSlotTransform()" class="w-full accent-[var(--accent)]" />
                 </div>
                 <div class="space-y-1">
                   <div class="flex items-center justify-between">
@@ -675,10 +671,11 @@
               <div>
                 <label class="block text-xs font-semibold text-theme-muted uppercase mb-1.5">Layout Frame</label>
                 <div class="grid grid-cols-2 gap-2">
-                  <button type="button" onclick="setFrameLayout('strip4')" class="layout-opt p-2.5 rounded-xl border border-theme text-xs font-medium text-left hover:border-[var(--accent)]">4-Strip Classic</button>
-                  <button type="button" onclick="setFrameLayout('grid4')" class="layout-opt p-2.5 rounded-xl border border-theme text-xs font-medium text-left hover:border-[var(--accent)]">2x2 Grid (4 Foto)</button>
-                  <button type="button" onclick="setFrameLayout('strip3')" class="layout-opt p-2.5 rounded-xl border border-theme text-xs font-medium text-left hover:border-[var(--accent)]">3-Strip Estetik</button>
-                  <button type="button" onclick="setFrameLayout('polaroid')" class="layout-opt p-2.5 rounded-xl border border-theme text-xs font-medium text-left hover:border-[var(--accent)]">Polaroid Single</button>
+                  <button type="button" data-layout="strip4" onclick="setFrameLayout('strip4')" class="layout-opt p-2.5 rounded-xl border border-theme text-xs font-medium text-left hover:border-[var(--accent)]">4-Strip Classic</button>
+                  <button type="button" data-layout="grid4" onclick="setFrameLayout('grid4')" class="layout-opt p-2.5 rounded-xl border border-theme text-xs font-medium text-left hover:border-[var(--accent)]">2x2 Grid (4 Foto)</button>
+                  <button type="button" data-layout="grid6" onclick="setFrameLayout('grid6')" class="layout-opt p-2.5 rounded-xl border border-theme text-xs font-medium text-left hover:border-[var(--accent)]">2x3 Grid (6 Foto)</button>
+                  <button type="button" data-layout="strip3" onclick="setFrameLayout('strip3')" class="layout-opt p-2.5 rounded-xl border border-theme text-xs font-medium text-left hover:border-[var(--accent)]">3-Strip Estetik</button>
+                  <button type="button" data-layout="polaroid" onclick="setFrameLayout('polaroid')" class="layout-opt col-span-2 p-2.5 rounded-xl border border-theme text-xs font-medium text-left hover:border-[var(--accent)]">Polaroid Single</button>
                 </div>
               </div>
 
@@ -1348,7 +1345,7 @@
     let editorState = {
       sessionCode: null,
       paperSize: '4r',
-      layout: 'strip4', // strip4 | grid4 | strip3 | polaroid
+      layout: 'strip4', // strip4 | grid4 | grid6 | strip3 | polaroid
       templateId: 'tpl-classic',
       customOverlayImg: null,
       bgColor: '#FFFFFF',
@@ -2339,6 +2336,86 @@
     }
 
     // ==================== BOOKING ====================
+    const BOOKING_TIME_SLOTS = [
+      '10:00', '10:30', '11:00', '11:30',
+      '13:00', '13:30', '14:00', '14:30',
+      '15:00', '15:30', '16:00', '16:30',
+      '17:00', '17:30', '19:00', '19:30',
+      '20:00', '20:30'
+    ];
+
+    function minutesToTimeStr(totalMin) {
+      const h = Math.floor(totalMin / 60) % 24;
+      const m = totalMin % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    function parseTimeRangeMinutes(timeStr) {
+      const raw = String(timeStr || '').trim();
+      const match = raw.match(/^(\d{1,2}):(\d{2})(?:\s*-\s*(\d{1,2}):(\d{2}))?/);
+      if (!match) return null;
+      const start = parseInt(match[1], 10) * 60 + parseInt(match[2], 10);
+      const end = (match[3] !== undefined && match[4] !== undefined)
+        ? (parseInt(match[3], 10) * 60 + parseInt(match[4], 10))
+        : (start + 30);
+      return { start, end: end > start ? end : start + 30 };
+    }
+
+    function formatBookingTimeRange(timeStr) {
+      const parsed = parseTimeRangeMinutes(timeStr);
+      if (!parsed) return String(timeStr || '-');
+      return `${minutesToTimeStr(parsed.start)} - ${minutesToTimeStr(parsed.end)}`;
+    }
+
+    function isTimeSlotBooked(date, slotRangeStr) {
+      if (!date) return false;
+      const target = parseTimeRangeMinutes(slotRangeStr);
+      if (!target) return false;
+      return (state.bookings || []).some(b => {
+        if (!b || b.date !== date) return false;
+        if (String(b.status || '').toLowerCase().includes('batal')) return false;
+        const existing = parseTimeRangeMinutes(b.time);
+        if (!existing) return false;
+        return existing.start < target.end && target.start < existing.end;
+      });
+    }
+
+    function renderBookingTimeOptions() {
+      const dateInput = document.getElementById('bookDate');
+      const timeSel = document.getElementById('bookTime');
+      const noteEl = document.getElementById('bookTimeNote');
+      if (!timeSel) return;
+      const selectedDate = dateInput ? dateInput.value : '';
+      const prevVal = timeSel.value;
+
+      let availableCount = 0;
+      timeSel.innerHTML = BOOKING_TIME_SLOTS.map(startStr => {
+        const rangeStr = formatBookingTimeRange(startStr);
+        const booked = isTimeSlotBooked(selectedDate, rangeStr);
+        if (!booked) availableCount++;
+        return `<option value="${rangeStr}" ${booked ? 'disabled' : ''}>${rangeStr} WITA${booked ? ' (Sudah Dibooking)' : ''}</option>`;
+      }).join('');
+
+      const opts = Array.from(timeSel.options);
+      const prevStillAvailable = opts.find(o => o.value === prevVal && !o.disabled);
+      if (prevStillAvailable) {
+        timeSel.value = prevVal;
+      } else {
+        const firstAvail = opts.find(o => !o.disabled);
+        if (firstAvail) timeSel.value = firstAvail.value;
+      }
+
+      if (noteEl) {
+        if (availableCount === 0) {
+          noteEl.textContent = 'Semua jam pada tanggal ini sudah terisi. Silakan pilih tanggal lain.';
+          noteEl.className = 'text-[11px] mt-1 text-red-600 font-medium';
+        } else {
+          noteEl.textContent = `Estimasi 30 menit per sesi (${availableCount} slot tersedia pada tanggal ini).`;
+          noteEl.className = 'text-[11px] mt-1 text-theme-muted';
+        }
+      }
+    }
+
     function renderBookingPage() {
       const sel = document.getElementById('bookPackage');
       const currentVal = sel.value;
@@ -2347,8 +2424,9 @@
 
       const dateInput = document.getElementById('bookDate');
       if (!dateInput.value) {
-        dateInput.value = '2026-12-09';
+        dateInput.value = new Date().toISOString().split('T')[0];
       }
+      renderBookingTimeOptions();
       updateBookingSummary();
       updatePaymentBox();
     }
@@ -2438,6 +2516,13 @@
       const pkg = state.packages.find(p => p.id === pkgId);
       if (!pkg) return;
 
+      const formattedTime = formatBookingTimeRange(time);
+      if (!formattedTime || isTimeSlotBooked(date, formattedTime)) {
+        showToast(`Maaf, jam ${formattedTime || time} WITA pada ${date} sudah dibooking customer lain. Pilih jam lain ya!`, 'error');
+        renderBookingTimeOptions();
+        return;
+      }
+
       const { amount } = computeDiscount(pkg.id, pkg.price, promo);
       const total = Math.max(0, pkg.price - amount);
       const code = generateBookingCode();
@@ -2447,7 +2532,7 @@
         name,
         whatsapp,
         date,
-        time,
+        time: formattedTime,
         packageId: pkg.id,
         packageName: pkg.name,
         total,
@@ -2465,7 +2550,7 @@
         `Halo Admin NBS Studio Samarinda! Saya sudah melakukan booking:\n` +
         `• Kode Booking: ${code}\n` +
         `• Nama: ${name}\n` +
-        `• Tanggal & Jam: ${date} pukul ${time} WITA\n` +
+        `• Tanggal & Jam: ${date} pukul ${formattedTime} WITA\n` +
         `• Paket: ${pkg.name}\n` +
         `• Total: ${formatRp(total)}\n` +
         `• Pembayaran: ${paymentMethod}\n\n` +
@@ -2473,7 +2558,7 @@
       );
 
       document.getElementById('modalBookingCode').textContent = code;
-      document.getElementById('modalBookingDetail').textContent = `${name} • ${pkg.name} • ${date} (${time}) • ${formatRp(total)}`;
+      document.getElementById('modalBookingDetail').textContent = `${name} • ${pkg.name} • ${date} (${formattedTime} WITA) • ${formatRp(total)}`;
       document.getElementById('modalWaLink').href = `https://wa.me/6285284368044?text=${waText}`;
       document.getElementById('bookingModal').classList.remove('hidden');
       document.getElementById('bookingForm').reset();
@@ -2580,6 +2665,7 @@
     function getSlotCountForLayout(layout) {
       if (layout === 'polaroid') return 1;
       if (layout === 'strip3') return 3;
+      if (layout === 'grid6') return 6;
       return 4;
     }
 
@@ -2588,10 +2674,10 @@
       const prevSlots = editorState.slots || [];
       editorState.slots = Array.from({ length: count }, (_, i) => {
         if (prevSlots[i] && prevSlots[i].src) {
-          return { panX: 0, panY: 0, ...prevSlots[i] };
+          return { panX: 0, panY: 0, fitMode: 'cover', ...prevSlots[i] };
         }
         const fallbackSrc = availablePhotos && availablePhotos[i % availablePhotos.length];
-        return { src: fallbackSrc || null, zoom: 1, panX: 0, panY: 0, filter: 'none', bright: 100, contrast: 100, sat: 100, warm: 0 };
+        return { src: fallbackSrc || null, zoom: 1, panX: 0, panY: 0, fitMode: 'cover', filter: 'none', bright: 100, contrast: 100, sat: 100, warm: 0 };
       });
       editorState.activeSlot = 0;
       renderSlotSelectorButtons();
@@ -2655,12 +2741,15 @@
       const zoom = Number(slot.zoom || 1);
       const panX = Math.round(Number(slot.panX || 0));
       const panY = Math.round(Number(slot.panY || 0));
+      const fitMode = slot.fitMode || 'cover';
       const zoomEl = document.getElementById('slotZoomInput');
       const panXEl = document.getElementById('slotPanXInput');
       const panYEl = document.getElementById('slotPanYInput');
+      const fitBtn = document.getElementById('slotFitToggleBtn');
       if (zoomEl) zoomEl.value = zoom;
       if (panXEl) panXEl.value = panX;
       if (panYEl) panYEl.value = panY;
+      if (fitBtn) fitBtn.textContent = fitMode === 'contain' ? 'Mode: Pas Utuh' : 'Mode: Penuh Kotak';
       const zVal = document.getElementById('slotZoomVal');
       const pxVal = document.getElementById('slotPanXVal');
       const pyVal = document.getElementById('slotPanYVal');
@@ -2698,10 +2787,27 @@
     function stepActiveSlotZoom(delta) {
       const slot = editorState.slots[editorState.activeSlot];
       if (!slot) return;
-      const next = Math.max(1, Math.min(2.5, Number(((slot.zoom || 1) + delta).toFixed(2))));
+      const next = Math.max(0.5, Math.min(2.5, Number(((slot.zoom || 1) + delta).toFixed(2))));
       slot.zoom = next;
       syncSlotTransformInputs();
       renderCanvas();
+    }
+
+    function toggleActiveSlotFitMode() {
+      const slot = editorState.slots[editorState.activeSlot];
+      if (!slot) return;
+      slot.fitMode = (slot.fitMode === 'contain') ? 'cover' : 'contain';
+      slot.zoom = 1;
+      slot.panX = 0;
+      slot.panY = 0;
+      syncSlotTransformInputs();
+      renderCanvas();
+      showToast(
+        slot.fitMode === 'contain'
+          ? `Slot ${editorState.activeSlot + 1}: Foto disesuaikan pas utuh di kotak.`
+          : `Slot ${editorState.activeSlot + 1}: Foto memenuhi seluruh kotak frame.`,
+        'info'
+      );
     }
 
     function resetActiveSlotTransform() {
@@ -2734,6 +2840,13 @@
     }
 
     function renderEditorControls() {
+      document.querySelectorAll('.layout-opt').forEach(btn => {
+        const active = btn.dataset.layout === editorState.layout;
+        btn.classList.toggle('border-[var(--accent)]', active);
+        btn.classList.toggle('bg-theme-accent-soft', active);
+        btn.classList.toggle('font-semibold', active);
+        btn.classList.toggle('border-theme', !active);
+      });
       const allTpls = [...BUILTIN_TEMPLATES, ...(Array.isArray(state.customTemplates) ? state.customTemplates : [])];
       const tplListEl = document.getElementById('frameTemplateList');
       if (tplListEl) {
@@ -2777,6 +2890,7 @@
       editorState.layout = layout;
       const booking = state.bookings.find(b => b.code === editorState.sessionCode);
       initSlotsForLayout(layout, booking ? booking.photos : []);
+      renderEditorControls();
       renderCanvas();
     }
 
@@ -2933,6 +3047,18 @@
           { x: pad + w + gap, y: pad + h + gap, w, h }
         ];
       }
+      if (layout === 'grid6') {
+        const w = (availW - gap) / 2;
+        const h = (availH - gap * 2) / 3;
+        return [
+          { x: pad, y: pad, w, h },
+          { x: pad + w + gap, y: pad, w, h },
+          { x: pad, y: pad + h + gap, w, h },
+          { x: pad + w + gap, y: pad + h + gap, w, h },
+          { x: pad, y: pad + (h + gap) * 2, w, h },
+          { x: pad + w + gap, y: pad + (h + gap) * 2, w, h }
+        ];
+      }
       // strip4 default
       const h = (availH - gap * 3) / 4;
       return [0, 1, 2, 3].map(i => ({ x: pad, y: pad + i * (h + gap), w: availW, h }));
@@ -3055,19 +3181,34 @@
         ctx.clip();
 
         if (img) {
+          // Fill slot backdrop cleanly if zoomed out or in Fit mode
+          ctx.fillStyle = editorState.bgColor || '#FFFFFF';
+          ctx.fillRect(r.x, r.y, r.w, r.h);
+
           const zoom = slot.zoom || 1;
+          const fitMode = slot.fitMode || 'cover';
           const imgRatio = img.width / img.height;
           const boxRatio = r.w / r.h;
           let drawW, drawH;
-          if (imgRatio > boxRatio) {
-            drawH = r.h * zoom;
-            drawW = drawH * imgRatio;
+          if (fitMode === 'contain') {
+            if (imgRatio > boxRatio) {
+              drawW = r.w * zoom;
+              drawH = drawW / imgRatio;
+            } else {
+              drawH = r.h * zoom;
+              drawW = drawH * imgRatio;
+            }
           } else {
-            drawW = r.w * zoom;
-            drawH = drawW / imgRatio;
+            if (imgRatio > boxRatio) {
+              drawH = r.h * zoom;
+              drawW = drawH * imgRatio;
+            } else {
+              drawW = r.w * zoom;
+              drawH = drawW / imgRatio;
+            }
           }
-          const maxPanX = (drawW > r.w + 4) ? (drawW - r.w) / 2 : r.w * 0.25;
-          const maxPanY = (drawH > r.h + 4) ? (drawH - r.h) / 2 : r.h * 0.25;
+          const maxPanX = (drawW > r.w + 4) ? (drawW - r.w) / 2 : Math.abs(r.w - drawW) / 2 + r.w * 0.12;
+          const maxPanY = (drawH > r.h + 4) ? (drawH - r.h) / 2 : Math.abs(r.h - drawH) / 2 + r.h * 0.12;
           const dx = (r.w - drawW) / 2 + ((slot.panX || 0) / 100) * maxPanX;
           const dy = (r.h - drawH) / 2 + ((slot.panY || 0) / 100) * maxPanY;
           const filterId = slot.filter || 'none';
@@ -3783,7 +3924,7 @@
               <span class="font-semibold text-sm">${b.name}</span>
               <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-theme-accent-soft font-medium">${b.status}</span>
             </div>
-            <p class="text-xs text-theme-muted">${b.packageName} • ${b.date} (${b.time} WITA) • ${b.paymentMethod} • <strong>${formatRp(b.total)}</strong></p>
+            <p class="text-xs text-theme-muted">${b.packageName} • ${b.date} (${formatBookingTimeRange(b.time)} WITA) • ${b.paymentMethod} • <strong>${formatRp(b.total)}</strong></p>
             <p class="text-xs text-theme-muted">
               Folder Foto: <strong>${getBookingPhotoCount(b)} foto terunggah</strong> <span class="text-[10px] opacity-75">(Tanpa Batas)</span>
               ${b.movedToDrive ? `<span class="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-[10px]">✓ Sudah di Google Drive (${b.movedAt || ''})</span>` : ''}
