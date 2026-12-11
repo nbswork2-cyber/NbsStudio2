@@ -137,29 +137,94 @@
     }
     #editorCanvas:active { cursor: grabbing; }
 
-    .toast-enter {
-      animation: slideUp 0.25s ease forwards;
+    /* Smooth UI & View Transitions */
+    .card-elevated {
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.26s ease, border-color 0.22s ease, background-color 0.25s ease;
     }
-    @keyframes slideUp {
-      from { opacity: 0; transform: translateY(12px); }
+    button, a, select, input[type="range"] {
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+    }
+    button:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+    .view-animate {
+      animation: viewFadeIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes viewFadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .tab-animate {
+      animation: tabSlideIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes tabSlideIn {
+      from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
+    .toast-enter {
+      animation: slideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(12px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    @page {
+      size: auto;
+      margin: 0mm;
+    }
+
     @media print {
-      body * { visibility: hidden !important; }
-      #printArea, #printArea * { visibility: visible !important; }
+      * {
+        transition: none !important;
+        animation: none !important;
+      }
+      html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        min-height: 0 !important;
+        overflow: hidden !important;
+        background: #ffffff !important;
+      }
+      body > *:not(#printArea) {
+        display: none !important;
+      }
       #printArea {
-        position: fixed;
-        inset: 0;
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
         display: flex !important;
-        align-items: center;
-        justify-content: center;
-        background: #ffffff;
+        align-items: center !important;
+        justify-content: center !important;
+        background: #ffffff !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+        page-break-after: avoid !important;
+        break-after: avoid !important;
       }
       #printArea img {
-        max-width: 100%;
-        max-height: 100vh;
-        object-fit: contain;
+        max-width: 100% !important;
+        max-height: 100vh !important;
+        width: auto !important;
+        height: auto !important;
+        object-fit: contain !important;
+        display: block !important;
+        margin: 0 auto !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
       }
     }
   </style>
@@ -344,9 +409,15 @@
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <form id="bookingForm" onsubmit="submitBooking(event)" class="lg:col-span-7 card-elevated p-6 space-y-4">
-          <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-theme-muted mb-1.5">Nama Lengkap</label>
-            <input type="text" id="bookName" required placeholder="Contoh: Rina &amp; Dimas" class="input-field" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-theme-muted mb-1.5">Nama Lengkap</label>
+              <input type="text" id="bookName" required placeholder="Contoh: Rina &amp; Dimas" class="input-field" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-theme-muted mb-1.5">No. WhatsApp Customer</label>
+              <input type="tel" id="bookPhone" placeholder="Contoh: 081234567890" class="input-field" />
+            </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -470,6 +541,20 @@
 
       <!-- Active Editor Workspace -->
       <div id="editorWorkspace" class="hidden space-y-4">
+        <!-- Customer Print Done Notification Banner -->
+        <div id="editorPrintDoneBanner" class="hidden card-elevated p-4 border-emerald-300 bg-emerald-50 text-emerald-900 flex flex-wrap items-center justify-between gap-3 tab-animate">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            </span>
+            <div>
+              <p class="text-xs sm:text-sm font-bold">Frame Anda Sudah Selesai Diprint Admin!</p>
+              <p id="editorPrintDoneText" class="text-[11px] text-emerald-800">Pesanan cetak Anda telah selesai diproses. Silakan ambil hasil cetak di meja studio.</p>
+            </div>
+          </div>
+          <button type="button" onclick="document.getElementById('editorPrintDoneBanner').classList.add('hidden')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Tutup</button>
+        </div>
+
         <!-- Top Session Bar -->
         <div class="card-elevated px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3">
@@ -521,17 +606,45 @@
               <div class="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs text-theme-muted">
                 <span>Slot Aktif: <strong id="activeSlotLabel" class="text-theme-accent">Slot 1</strong></span>
                 <span>•</span>
-                <span>Klik stiker di kanvas untuk menggeser</span>
+                <span>Geser foto langsung di kanvas atau scroll untuk zoom</span>
               </div>
             </div>
 
             <!-- Slot Controls -->
-            <div class="card-elevated p-3.5 w-full flex flex-wrap items-center justify-between gap-3">
-              <div class="flex items-center gap-2 flex-1 min-w-[180px]">
-                <span class="text-xs font-medium whitespace-nowrap">Zoom Slot:</span>
-                <input type="range" id="slotZoomInput" min="1" max="2.2" step="0.05" value="1" oninput="updateActiveSlotTransform()" class="w-full accent-[var(--accent)]" />
+            <div class="card-elevated p-3.5 w-full space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div id="slotSelectorButtons" class="flex flex-wrap gap-1.5"></div>
+                <button type="button" onclick="resetActiveSlotTransform()" class="px-2.5 py-1 rounded-lg border border-theme bg-theme-surface-2 text-[11px] font-semibold hover:border-[var(--accent)]">
+                  Reset Posisi
+                </button>
               </div>
-              <div id="slotSelectorButtons" class="flex flex-wrap gap-1.5"></div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between">
+                    <span class="font-medium text-theme-muted">Zoom:</span>
+                    <div class="flex items-center gap-1">
+                      <button type="button" onclick="stepActiveSlotZoom(-0.1)" class="w-5 h-5 rounded border border-theme bg-theme-surface-2 font-bold leading-none">-</button>
+                      <strong id="slotZoomVal" class="w-10 text-center">100%</strong>
+                      <button type="button" onclick="stepActiveSlotZoom(0.1)" class="w-5 h-5 rounded border border-theme bg-theme-surface-2 font-bold leading-none">+</button>
+                    </div>
+                  </div>
+                  <input type="range" id="slotZoomInput" min="1" max="2.5" step="0.05" value="1" oninput="updateActiveSlotTransform()" class="w-full accent-[var(--accent)]" />
+                </div>
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between">
+                    <span class="font-medium text-theme-muted">Geser Atas/Bawah:</span>
+                    <strong id="slotPanYVal">0</strong>
+                  </div>
+                  <input type="range" id="slotPanYInput" min="-100" max="100" step="2" value="0" oninput="updateActiveSlotTransform()" class="w-full accent-[var(--accent)]" />
+                </div>
+                <div class="space-y-1">
+                  <div class="flex items-center justify-between">
+                    <span class="font-medium text-theme-muted">Geser Kiri/Kanan:</span>
+                    <strong id="slotPanXVal">0</strong>
+                  </div>
+                  <input type="range" id="slotPanXInput" min="-100" max="100" step="2" value="0" oninput="updateActiveSlotTransform()" class="w-full accent-[var(--accent)]" />
+                </div>
+              </div>
             </div>
           </div>
 
@@ -678,13 +791,23 @@
               </div>
 
               <div>
+                <label class="block text-xs font-semibold text-theme-muted mb-1">No. WhatsApp Customer (Notif Selesai Print)</label>
+                <input type="tel" id="printCustomerPhone" placeholder="Contoh: 081234567890" class="input-field text-xs" />
+              </div>
+
+              <div>
                 <label class="block text-xs font-semibold text-theme-muted mb-1">Catatan Print (Opsional)</label>
                 <input type="text" id="printNote" placeholder="Contoh: Potong strip, kertas glossy" class="input-field text-xs" />
               </div>
 
               <button type="button" onclick="sendToAdminPrintQueue()" class="w-full bg-theme-accent py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 shadow-sm">
-                <i data-lucide="printer" class="w-4 h-4"></i>
+                <i data-lucide="send" class="w-4 h-4"></i>
                 <span>Kirim ke Antrian Print</span>
+              </button>
+
+              <button type="button" onclick="printEditedPhotoDirectly()" class="w-full py-2.5 rounded-xl border border-[var(--accent)] text-theme-accent bg-theme-accent-soft text-xs font-semibold flex items-center justify-center gap-2">
+                <i data-lucide="printer" class="w-4 h-4"></i>
+                <span>Cetak Langsung (1 Halaman + Masuk Antrian)</span>
               </button>
 
               <button type="button" onclick="downloadEditedPhoto()" class="w-full py-2.5 rounded-xl border border-theme bg-theme-surface-2 text-xs font-semibold flex items-center justify-center gap-2">
@@ -751,6 +874,25 @@
 
         <!-- Admin Tab 1: Antrian Print -->
         <div id="atab-queue" class="space-y-4">
+          <div id="adminPrintNotifBanner" class="hidden card-elevated p-4 border-emerald-300 bg-emerald-50 text-emerald-900 flex flex-wrap items-center justify-between gap-3 tab-animate">
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                <i data-lucide="bell-ring" class="w-4 h-4"></i>
+              </span>
+              <div>
+                <p id="adminPrintNotifTitle" class="text-xs sm:text-sm font-bold">Frame sudah diprint!</p>
+                <p id="adminPrintNotifSub" class="text-[11px] text-emerald-800">Klik tombol di samping untuk mengirim pemberitahuan WhatsApp ke customer.</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" id="adminPrintNotifWaBtn" class="px-3.5 py-2 rounded-xl bg-[#25D366] text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm hover:opacity-95">
+                <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                <span>Kirim WA Customer</span>
+              </button>
+              <button type="button" onclick="document.getElementById('adminPrintNotifBanner').classList.add('hidden')" class="px-2.5 py-2 rounded-xl border border-emerald-300 text-xs font-semibold hover:bg-emerald-100">Tutup</button>
+            </div>
+          </div>
+          <div id="adminPrintQueueToolbar" class="flex flex-wrap items-center justify-between gap-2"></div>
           <div id="adminPrintQueueList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
         </div>
 
@@ -1486,6 +1628,29 @@
       } catch (e) {}
     }
 
+    async function pushPrintJobToCloud(printItem) {
+      const base = getCloudBaseUrl();
+      if (!base || !printItem || !printItem.id) return false;
+      try {
+        const res = await fetch(`${base}/nbs_studio_print_queue/${encodeURIComponent(printItem.id)}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(printItem)
+        });
+        return res.ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function deletePrintJobFromCloud(id) {
+      const base = getCloudBaseUrl();
+      if (!base || !id) return;
+      try {
+        await fetch(`${base}/nbs_studio_print_queue/${encodeURIComponent(id)}.json`, { method: 'DELETE' });
+      } catch (e) {}
+    }
+
     function blobToDataUrl(blob) {
       return new Promise(resolve => {
         const r = new FileReader();
@@ -1553,15 +1718,17 @@
         let changed = false;
         if (remote && typeof remote === 'object') {
           const remoteTs = Number(remote.updatedAt) || 0;
-          const localTs = Number(state.updatedAt) || 0;
-          if (remoteTs >= localTs || localTs === 0) {
+          const localPublicTs = Number(state.publicUpdatedAt) || 0;
+          if (remoteTs >= localPublicTs || localPublicTs === 0) {
             PUBLIC_STORE_KEYS.forEach(k => {
               if (remote[k] !== undefined) state[k] = remote[k];
             });
+            state.publicUpdatedAt = remoteTs;
             changed = true;
           }
         }
-        if (state.isAdminLoggedIn) {
+        if (state.isAdminLoggedIn || editorState.sessionCode) {
+          if (state.isAdminLoggedIn) {
           try {
             const bRes = await fetch(`${base}/nbs_studio_bookings.json?t=${Date.now()}`, { cache: 'no-store' });
             if (bRes.ok) {
@@ -1582,6 +1749,31 @@
                   }
                 });
                 state.bookings = Array.from(map.values()).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+                changed = true;
+              }
+            }
+          } catch (e) {}
+          }
+          try {
+            const qRes = await fetch(`${base}/nbs_studio_print_queue.json?t=${Date.now()}`, { cache: 'no-store' });
+            if (qRes.ok) {
+              const qData = await qRes.json();
+              if (qData && typeof qData === 'object') {
+                const remoteJobs = Object.values(qData).filter(Boolean);
+                const qMap = new Map((state.printQueue || []).map(p => [p.id, p]));
+                remoteJobs.forEach(rj => {
+                  const ex = qMap.get(rj.id);
+                  if (!ex) {
+                    qMap.set(rj.id, rj);
+                  } else {
+                    const rjTs = Number(rj.statusUpdatedAt || rj.createdAtMs) || 0;
+                    const exTs = Number(ex.statusUpdatedAt || ex.createdAtMs) || 0;
+                    if (rjTs >= exTs) {
+                      qMap.set(rj.id, { ...ex, ...rj });
+                    }
+                  }
+                });
+                state.printQueue = Array.from(qMap.values()).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
                 changed = true;
               }
             }
@@ -1735,6 +1927,7 @@
       renderBookingPage();
       renderEditorControls();
       renderEditorGate();
+      checkCustomerPrintDoneNotif();
       if (editorState.sessionCode) {
         const activeB = state.bookings.find(b => b.code === editorState.sessionCode);
         if (activeB) {
@@ -1845,7 +2038,15 @@
     function navigate(view, updateHash = true) {
       const validView = ['home', 'booking', 'editor', 'admin'].includes(view) ? view : 'home';
       ['home', 'booking', 'editor', 'admin'].forEach(v => {
-        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== validView);
+        const el = document.getElementById(`view-${v}`);
+        if (!el) return;
+        const isTarget = v === validView;
+        el.classList.toggle('hidden', !isTarget);
+        if (isTarget) {
+          el.classList.remove('view-animate');
+          void el.offsetWidth;
+          el.classList.add('view-animate');
+        }
       });
       document.querySelectorAll('[data-nav]').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.nav === validView);
@@ -1860,8 +2061,15 @@
       }
       if (validView === 'home') renderHome();
       if (validView === 'booking') renderBookingPage();
-      if (validView === 'editor') renderEditorGate();
-      if (validView === 'admin') renderAdminView();
+      if (validView === 'editor') {
+        renderEditorControls();
+        renderEditorGate();
+        if (getCloudBaseUrl()) pullPublicStateFromCloud(false);
+      }
+      if (validView === 'admin') {
+        renderAdminView();
+        if (state.isAdminLoggedIn && getCloudBaseUrl()) pullPublicStateFromCloud(false);
+      }
       window.scrollTo({ top: 0, behavior: 'smooth' });
       lucide.createIcons();
     }
@@ -2124,6 +2332,7 @@
     function submitBooking(e) {
       e.preventDefault();
       const name = document.getElementById('bookName').value.trim();
+      const whatsapp = (document.getElementById('bookPhone')?.value || '').trim();
       const date = document.getElementById('bookDate').value;
       const time = document.getElementById('bookTime').value;
       const pkgId = document.getElementById('bookPackage').value;
@@ -2140,6 +2349,7 @@
       const booking = {
         code,
         name,
+        whatsapp,
         date,
         time,
         packageId: pkg.id,
@@ -2257,6 +2467,9 @@
 
       initSlotsForLayout(editorState.layout, booking.photos);
       renderCustomerPhotoFolder(booking.photos);
+      const phoneInput = document.getElementById('printCustomerPhone');
+      if (phoneInput) phoneInput.value = booking.whatsapp || '';
+      checkCustomerPrintDoneNotif();
       renderEditorControls();
       renderEditorGate();
       renderCanvas();
@@ -2278,9 +2491,11 @@
       const count = getSlotCountForLayout(layout);
       const prevSlots = editorState.slots || [];
       editorState.slots = Array.from({ length: count }, (_, i) => {
-        if (prevSlots[i] && prevSlots[i].src) return prevSlots[i];
+        if (prevSlots[i] && prevSlots[i].src) {
+          return { panX: 0, panY: 0, ...prevSlots[i] };
+        }
         const fallbackSrc = availablePhotos && availablePhotos[i % availablePhotos.length];
-        return { src: fallbackSrc || null, zoom: 1, filter: 'none', bright: 100, contrast: 100, sat: 100, warm: 0 };
+        return { src: fallbackSrc || null, zoom: 1, panX: 0, panY: 0, filter: 'none', bright: 100, contrast: 100, sat: 100, warm: 0 };
       });
       editorState.activeSlot = 0;
       renderSlotSelectorButtons();
@@ -2292,7 +2507,10 @@
       editorState.slots.forEach((slot, idx) => {
         slot.src = booking.photos[idx % booking.photos.length];
         slot.zoom = 1;
+        slot.panX = 0;
+        slot.panY = 0;
       });
+      renderSlotSelectorButtons();
       renderCanvas();
       showToast('Semua slot frame diisi otomatis!', 'success');
     }
@@ -2336,6 +2554,25 @@
       renderCanvas();
     }
 
+    function syncSlotTransformInputs() {
+      const slot = editorState.slots[editorState.activeSlot] || {};
+      const zoom = Number(slot.zoom || 1);
+      const panX = Math.round(Number(slot.panX || 0));
+      const panY = Math.round(Number(slot.panY || 0));
+      const zoomEl = document.getElementById('slotZoomInput');
+      const panXEl = document.getElementById('slotPanXInput');
+      const panYEl = document.getElementById('slotPanYInput');
+      if (zoomEl) zoomEl.value = zoom;
+      if (panXEl) panXEl.value = panX;
+      if (panYEl) panYEl.value = panY;
+      const zVal = document.getElementById('slotZoomVal');
+      const pxVal = document.getElementById('slotPanXVal');
+      const pyVal = document.getElementById('slotPanYVal');
+      if (zVal) zVal.textContent = `${Math.round(zoom * 100)}%`;
+      if (pxVal) pxVal.textContent = panX;
+      if (pyVal) pyVal.textContent = panY;
+    }
+
     function renderSlotSelectorButtons() {
       const wrap = document.getElementById('slotSelectorButtons');
       wrap.innerHTML = editorState.slots.map((_, i) => `
@@ -2344,7 +2581,7 @@
         </button>
       `).join('');
       document.getElementById('activeSlotLabel').textContent = `Slot ${editorState.activeSlot + 1}`;
-      document.getElementById('slotZoomInput').value = editorState.slots[editorState.activeSlot]?.zoom || 1;
+      syncSlotTransformInputs();
     }
 
     function selectActiveSlot(idx) {
@@ -2353,16 +2590,46 @@
     }
 
     function updateActiveSlotTransform() {
-      const zoom = parseFloat(document.getElementById('slotZoomInput').value) || 1;
-      if (editorState.slots[editorState.activeSlot]) {
-        editorState.slots[editorState.activeSlot].zoom = zoom;
-        renderCanvas();
-      }
+      const slot = editorState.slots[editorState.activeSlot];
+      if (!slot) return;
+      slot.zoom = parseFloat(document.getElementById('slotZoomInput')?.value) || 1;
+      slot.panX = parseFloat(document.getElementById('slotPanXInput')?.value) || 0;
+      slot.panY = parseFloat(document.getElementById('slotPanYInput')?.value) || 0;
+      syncSlotTransformInputs();
+      renderCanvas();
+    }
+
+    function stepActiveSlotZoom(delta) {
+      const slot = editorState.slots[editorState.activeSlot];
+      if (!slot) return;
+      const next = Math.max(1, Math.min(2.5, Number(((slot.zoom || 1) + delta).toFixed(2))));
+      slot.zoom = next;
+      syncSlotTransformInputs();
+      renderCanvas();
+    }
+
+    function resetActiveSlotTransform() {
+      const slot = editorState.slots[editorState.activeSlot];
+      if (!slot) return;
+      slot.zoom = 1;
+      slot.panX = 0;
+      slot.panY = 0;
+      syncSlotTransformInputs();
+      renderCanvas();
+      showToast(`Posisi & zoom Slot ${editorState.activeSlot + 1} direset.`, 'info');
     }
 
     function switchEditorTab(tab) {
       ['frame', 'filter', 'emoji', 'print'].forEach(t => {
-        document.getElementById(`etab-${t}`).classList.toggle('hidden', t !== tab);
+        const panel = document.getElementById(`etab-${t}`);
+        if (!panel) return;
+        const active = t === tab;
+        panel.classList.toggle('hidden', !active);
+        if (active) {
+          panel.classList.remove('tab-animate');
+          void panel.offsetWidth;
+          panel.classList.add('tab-animate');
+        }
       });
       document.querySelectorAll('.etab-btn').forEach(btn => {
         const active = btn.dataset.etab === tab;
@@ -2371,16 +2638,22 @@
     }
 
     function renderEditorControls() {
-      const allTpls = [...BUILTIN_TEMPLATES, ...state.customTemplates];
-      document.getElementById('frameTemplateList').innerHTML = allTpls.map(t => `
-        <button type="button" onclick="applyFrameTemplate('${t.id}')" class="p-2 rounded-xl border ${editorState.templateId === t.id ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]' : 'border-theme'} text-left flex items-center gap-2 bg-theme-surface-2">
-          <span class="w-5 h-5 rounded-md border border-black/10 shrink-0" style="background:${t.bg || '#ffffff'}"></span>
-          <div class="min-w-0">
-            <span class="text-[11px] font-semibold block truncate">${t.name}</span>
-            <span class="text-[9px] text-theme-muted">${t.badge || 'Custom'}</span>
-          </div>
-        </button>
-      `).join('');
+      const allTpls = [...BUILTIN_TEMPLATES, ...(Array.isArray(state.customTemplates) ? state.customTemplates : [])];
+      const tplListEl = document.getElementById('frameTemplateList');
+      if (tplListEl) {
+        tplListEl.innerHTML = allTpls.map(t => `
+          <button type="button" onclick="applyFrameTemplate('${t.id}')" class="p-2 rounded-xl border ${editorState.templateId === t.id ? 'border-[var(--accent)] ring-1 ring-[var(--accent)]' : 'border-theme hover:border-[var(--accent)]'} text-left flex items-center gap-2 bg-theme-surface-2">
+            ${t.overlaySrc
+              ? `<img src="${t.overlaySrc}" alt="${t.name}" class="w-6 h-6 rounded-md border border-black/10 shrink-0 object-cover bg-white" />`
+              : `<span class="w-6 h-6 rounded-md border border-black/10 shrink-0" style="background:${t.bg || '#ffffff'}"></span>`
+            }
+            <div class="min-w-0">
+              <span class="text-[11px] font-semibold block truncate">${t.name}</span>
+              <span class="text-[9px] text-theme-muted">${t.badge || 'Custom'}</span>
+            </div>
+          </button>
+        `).join('');
+      }
 
       const currentFilter = (editorState.slots[editorState.activeSlot] && editorState.slots[editorState.activeSlot].filter) || 'none';
       document.getElementById('filterButtonsGrid').innerHTML = FILTERS.map(f => {
@@ -2697,8 +2970,10 @@
             drawW = r.w * zoom;
             drawH = drawW / imgRatio;
           }
-          const dx = (r.w - drawW) / 2;
-          const dy = (r.h - drawH) / 2;
+          const maxPanX = (drawW > r.w + 4) ? (drawW - r.w) / 2 : r.w * 0.25;
+          const maxPanY = (drawH > r.h + 4) ? (drawH - r.h) / 2 : r.h * 0.25;
+          const dx = (r.w - drawW) / 2 + ((slot.panX || 0) / 100) * maxPanX;
+          const dy = (r.h - drawH) / 2 + ((slot.panY || 0) / 100) * maxPanY;
           const filterId = slot.filter || 'none';
           const hasAdj = (slot.bright ?? 100) !== 100 || (slot.contrast ?? 100) !== 100 || (slot.sat ?? 100) !== 100 || (slot.warm ?? 0) !== 0;
           if (filterId === 'none' && !hasAdj) {
@@ -2731,7 +3006,11 @@
       }
 
       // Caption Footer
-      const isDarkBg = editorState.bgColor.toLowerCase() === '#18181b';
+      const hexBg = (editorState.bgColor || '#FFFFFF').replace('#', '');
+      const bgR = parseInt(hexBg.substring(0, 2), 16) || 255;
+      const bgG = parseInt(hexBg.substring(2, 4), 16) || 255;
+      const bgB = parseInt(hexBg.substring(4, 6), 16) || 255;
+      const isDarkBg = (0.299 * bgR + 0.587 * bgG + 0.114 * bgB) < 128;
       ctx.fillStyle = isDarkBg ? '#FAFAFA' : '#1F1B18';
       ctx.font = '700 26px "Playfair Display", Georgia, serif';
       ctx.textAlign = 'center';
@@ -2760,10 +3039,23 @@
       });
     }
 
-    // Interactive Canvas Dragging for Stickers
+    // Interactive Canvas Dragging for Stickers & Photo Slot Pan/Zoom
     (function setupCanvasInteraction() {
       const canvas = document.getElementById('editorCanvas');
       if (!canvas) return;
+      let draggingSlotIdx = null;
+      let dragStartPos = null;
+      let dragStartPan = { x: 0, y: 0 };
+      let rafPending = false;
+
+      function scheduleRender() {
+        if (rafPending) return;
+        rafPending = true;
+        requestAnimationFrame(() => {
+          rafPending = false;
+          renderCanvas();
+        });
+      }
 
       function getNormPos(ev) {
         const rect = canvas.getBoundingClientRect();
@@ -2790,73 +3082,168 @@
             return;
           }
         }
-        // Check slot click
+        // Check slot hit for selection + photo pan
         const rects = getSlotRects(editorState.layout, canvas.width, canvas.height);
         const cx = pos.x * canvas.width;
         const cy = pos.y * canvas.height;
         rects.forEach((r, idx) => {
           if (cx >= r.x && cx <= r.x + r.w && cy >= r.y && cy <= r.y + r.h) {
             selectActiveSlot(idx);
+            const slot = editorState.slots[idx];
+            if (slot && slot.src) {
+              draggingSlotIdx = idx;
+              dragStartPos = pos;
+              dragStartPan = { x: Number(slot.panX || 0), y: Number(slot.panY || 0) };
+              if (ev.cancelable) ev.preventDefault();
+            }
           }
         });
       }
 
       function onMove(ev) {
-        if (!editorState.draggingStickerId) return;
-        ev.preventDefault();
-        const pos = getNormPos(ev);
-        const stk = editorState.stickers.find(s => s.id === editorState.draggingStickerId);
-        if (stk) {
-          stk.x = Math.max(0.05, Math.min(0.95, pos.x));
-          stk.y = Math.max(0.05, Math.min(0.95, pos.y));
-          renderCanvas();
+        if (editorState.draggingStickerId) {
+          if (ev.cancelable) ev.preventDefault();
+          const pos = getNormPos(ev);
+          const stk = editorState.stickers.find(s => s.id === editorState.draggingStickerId);
+          if (stk) {
+            stk.x = Math.max(0.05, Math.min(0.95, pos.x));
+            stk.y = Math.max(0.05, Math.min(0.95, pos.y));
+            scheduleRender();
+          }
+          return;
+        }
+        if (draggingSlotIdx !== null && dragStartPos) {
+          if (ev.cancelable) ev.preventDefault();
+          const pos = getNormPos(ev);
+          const slot = editorState.slots[draggingSlotIdx];
+          if (slot) {
+            const dxNorm = pos.x - dragStartPos.x;
+            const dyNorm = pos.y - dragStartPos.y;
+            slot.panX = Math.max(-100, Math.min(100, Math.round(dragStartPan.x + dxNorm * 350)));
+            slot.panY = Math.max(-100, Math.min(100, Math.round(dragStartPan.y + dyNorm * 350)));
+            syncSlotTransformInputs();
+            scheduleRender();
+          }
         }
       }
 
       function onUp() {
         editorState.draggingStickerId = null;
+        draggingSlotIdx = null;
+        dragStartPos = null;
+      }
+
+      function onWheel(ev) {
+        const rect = canvas.getBoundingClientRect();
+        const pos = {
+          x: (ev.clientX - rect.left) / rect.width,
+          y: (ev.clientY - rect.top) / rect.height
+        };
+        const rects = getSlotRects(editorState.layout, canvas.width, canvas.height);
+        const cx = pos.x * canvas.width;
+        const cy = pos.y * canvas.height;
+        const hitIdx = rects.findIndex(r => cx >= r.x && cx <= r.x + r.w && cy >= r.y && cy <= r.y + r.h);
+        if (hitIdx !== -1 && editorState.slots[hitIdx]) {
+          ev.preventDefault();
+          if (editorState.activeSlot !== hitIdx) selectActiveSlot(hitIdx);
+          const delta = ev.deltaY < 0 ? 0.08 : -0.08;
+          stepActiveSlotZoom(delta);
+        }
       }
 
       canvas.addEventListener('mousedown', onDown);
       window.addEventListener('mousemove', onMove);
       window.addEventListener('mouseup', onUp);
+      canvas.addEventListener('wheel', onWheel, { passive: false });
       canvas.addEventListener('touchstart', onDown, { passive: false });
       window.addEventListener('touchmove', onMove, { passive: false });
       window.addEventListener('touchend', onUp);
     })();
 
-    async function sendToAdminPrintQueue() {
-      // Clear selection box before exporting
+    async function exportExactEditorImage() {
       const prevSel = editorState.selectedStickerId;
       editorState.selectedStickerId = null;
       await renderCanvas();
-
       const canvas = document.getElementById('editorCanvas');
-      const dataUrl = canvas.toDataURL('image/png');
+      let dataUrl = canvas.toDataURL('image/png');
       editorState.selectedStickerId = prevSel;
       renderCanvas();
+      return dataUrl;
+    }
 
+    async function createPrintQueueEntry(showFeedback = true) {
+      const dataUrl = await exportExactEditorImage();
       const booking = state.bookings.find(b => b.code === editorState.sessionCode);
-      const copies = parseInt(document.getElementById('printCopies').value, 10) || 1;
-      const note = document.getElementById('printNote').value.trim();
+      const copies = parseInt(document.getElementById('printCopies')?.value, 10) || 1;
+      const note = (document.getElementById('printNote')?.value || '').trim();
+      const customerPhone = (document.getElementById('printCustomerPhone')?.value || (booking && booking.whatsapp) || '').trim();
+      if (booking && customerPhone && booking.whatsapp !== customerPhone) {
+        booking.whatsapp = customerPhone;
+      }
 
       const psInfo = PAPER_SIZES[editorState.paperSize] || PAPER_SIZES['4r'];
       const printItem = {
-        id: 'PRT-' + Date.now(),
+        id: 'PRT-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
         createdAtMs: Date.now(),
+        statusUpdatedAt: Date.now(),
         bookingCode: booking ? booking.code : '-',
         customerName: booking ? booking.name : 'Customer',
+        customerPhone,
         packageName: booking ? booking.packageName : '-',
         paperSizeLabel: psInfo.label,
         copies,
         note,
         status: 'Menunggu Cetak',
+        waNotified: false,
         createdAt: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
         imageData: dataUrl
       };
+      if (!Array.isArray(state.printQueue)) state.printQueue = [];
       state.printQueue.unshift(printItem);
       saveState();
-      showToast('Editan berhasil dikirim ke Antrian Print Admin!', 'success');
+      const cloudOk = getCloudBaseUrl() ? await pushPrintJobToCloud(printItem) : false;
+      if (showFeedback) {
+        showToast(
+          cloudOk
+            ? 'Editan berhasil masuk ke Antrian Print Admin (Cloud Sync)!'
+            : 'Editan berhasil masuk ke Antrian Print Admin!',
+          'success'
+        );
+      }
+      return printItem;
+    }
+
+    async function sendToAdminPrintQueue() {
+      await createPrintQueueEntry(true);
+    }
+
+    function triggerSinglePagePrint(imageData) {
+      const area = document.getElementById('printArea');
+      if (!area || !imageData) return;
+      area.innerHTML = `<img src="${imageData}" alt="Cetak NBS Studio" />`;
+      area.classList.remove('hidden');
+      const img = area.querySelector('img');
+      const doPrint = () => {
+        const cleanup = () => {
+          area.classList.add('hidden');
+          window.removeEventListener('afterprint', cleanup);
+        };
+        window.addEventListener('afterprint', cleanup);
+        window.print();
+        setTimeout(() => area.classList.add('hidden'), 1500);
+      };
+      if (img && !img.complete) {
+        img.onload = doPrint;
+        img.onerror = doPrint;
+      } else {
+        setTimeout(doPrint, 80);
+      }
+    }
+
+    async function printEditedPhotoDirectly() {
+      const printItem = await createPrintQueueEntry(false);
+      showToast('Masuk ke Antrian Admin & menyiapkan cetak 1 halaman...', 'success');
+      triggerSinglePagePrint(printItem.imageData);
     }
 
     async function downloadEditedPhoto() {
@@ -2912,8 +3299,17 @@
 
     function switchAdminTab(tab) {
       ['queue', 'bookings', 'omset', 'packages', 'discounts', 'settings'].forEach(t => {
-        document.getElementById(`atab-${t}`).classList.toggle('hidden', t !== tab);
+        const el = document.getElementById(`atab-${t}`);
+        if (!el) return;
+        const active = t === tab;
+        el.classList.toggle('hidden', !active);
+        if (active) {
+          el.classList.remove('tab-animate');
+          void el.offsetWidth;
+          el.classList.add('tab-animate');
+        }
       });
+      if (tab === 'queue' && getCloudBaseUrl()) pullPublicStateFromCloud(false);
       if (tab === 'omset') renderAdminOmset();
       document.querySelectorAll('.atab-btn').forEach(btn => {
         const active = btn.dataset.atab === tab;
@@ -3054,13 +3450,154 @@
       reader.readAsText(file);
     }
 
-    function renderAdminPrintQueue() {
-      const list = document.getElementById('adminPrintQueueList');
-      if (state.printQueue.length === 0) {
-        list.innerHTML = `<div class="col-span-full card-elevated p-8 text-center text-sm text-theme-muted">Belum ada antrian print dari customer.</div>`;
+    let lastNotifiedCustomerPrintId = null;
+
+    function normalizeWaNumber(raw) {
+      let digits = String(raw || '').replace(/\D+/g, '');
+      if (!digits) return '';
+      if (digits.startsWith('0')) digits = '62' + digits.slice(1);
+      else if (digits.startsWith('8')) digits = '62' + digits;
+      return digits;
+    }
+
+    function resolveItemPhone(item) {
+      if (!item) return '';
+      if (item.customerPhone && item.customerPhone.trim()) return item.customerPhone.trim();
+      const b = (state.bookings || []).find(x => x.code === item.bookingCode);
+      return (b && b.whatsapp) ? b.whatsapp.trim() : '';
+    }
+
+    function checkCustomerPrintDoneNotif() {
+      const banner = document.getElementById('editorPrintDoneBanner');
+      if (!banner) return;
+      if (!editorState.sessionCode) {
+        banner.classList.add('hidden');
         return;
       }
-      list.innerHTML = state.printQueue.map(item => `
+      const doneJob = (state.printQueue || []).find(
+        p => p.bookingCode === editorState.sessionCode && p.status === 'Selesai'
+      );
+      if (doneJob) {
+        const txt = document.getElementById('editorPrintDoneText');
+        if (txt) {
+          txt.textContent = `Frame ${doneJob.paperSizeLabel || '4R'} (${doneJob.copies} lembar) sudah selesai diprint Admin${doneJob.printedAt ? ' pukul ' + doneJob.printedAt : ''}. Silakan ambil di meja studio.`;
+        }
+        banner.classList.remove('hidden');
+        if (lastNotifiedCustomerPrintId !== doneJob.id) {
+          lastNotifiedCustomerPrintId = doneJob.id;
+          showToast('Notifikasi: Frame Anda sudah selesai diprint Admin!', 'success');
+        }
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function showAdminPrintedBanner(item) {
+      const banner = document.getElementById('adminPrintNotifBanner');
+      if (!banner || !item) return;
+      const title = document.getElementById('adminPrintNotifTitle');
+      const sub = document.getElementById('adminPrintNotifSub');
+      const waBtn = document.getElementById('adminPrintNotifWaBtn');
+      const phone = resolveItemPhone(item);
+      if (title) title.textContent = `✓ Frame "${item.customerName}" (${item.bookingCode}) sudah selesai diprint!`;
+      if (sub) {
+        sub.textContent = phone
+          ? `Nomor WA customer (${phone}) siap dikirimi pemberitahuan pengambilan foto.`
+          : 'Masukkan nomor WA customer di kartu antrian jika ingin mengirim notifikasi WhatsApp.';
+      }
+      if (waBtn) {
+        waBtn.onclick = () => sendPrintDoneWa(item.id);
+      }
+      banner.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function updateQueueItemPhone(id, val) {
+      const item = (state.printQueue || []).find(p => p.id === id);
+      if (!item) return;
+      item.customerPhone = String(val || '').trim();
+      item.statusUpdatedAt = Date.now();
+      saveState();
+      if (getCloudBaseUrl()) pushPrintJobToCloud(item);
+    }
+
+    async function sendPrintDoneWa(id) {
+      const item = (state.printQueue || []).find(p => p.id === id);
+      if (!item) return;
+      const inputEl = document.getElementById(`queuePhone-${id}`);
+      const rawPhone = (inputEl ? inputEl.value : resolveItemPhone(item)).trim();
+      const waDigits = normalizeWaNumber(rawPhone);
+      if (!waDigits) {
+        showToast('Masukkan nomor WhatsApp customer terlebih dahulu.', 'error');
+        if (inputEl) inputEl.focus();
+        return;
+      }
+      item.customerPhone = rawPhone;
+      item.waNotified = true;
+      item.statusUpdatedAt = Date.now();
+      saveState();
+      if (getCloudBaseUrl()) await pushPrintJobToCloud(item);
+
+      const msg = encodeURIComponent(
+        `Halo Kak ${item.customerName}! 😊\n` +
+        `Kabar baik dari *NBS Studio Samarinda* — frame foto kamu (${item.bookingCode} • ${item.paperSizeLabel || '4R'}, ${item.copies} lembar) *sudah selesai diprint* oleh Admin!\n\n` +
+        `Silakan langsung diambil di meja kasir/studio ya. Terima kasih! 📸✨`
+      );
+      window.open(`https://wa.me/${waDigits}?text=${msg}`, '_blank', 'noopener');
+      showToast(`Membuka WhatsApp untuk ${item.customerName}...`, 'success');
+      renderAdminPrintQueue();
+    }
+
+    async function deletePrintQueueItem(id) {
+      state.printQueue = (state.printQueue || []).filter(p => p.id !== id);
+      saveState();
+      if (getCloudBaseUrl()) await deletePrintJobFromCloud(id);
+      renderAdminStats();
+      renderAdminPrintQueue();
+      showToast('Item antrian print dihapus.', 'info');
+    }
+
+    async function clearCompletedPrintQueue() {
+      const doneItems = (state.printQueue || []).filter(p => p.status === 'Selesai');
+      if (!doneItems.length) return;
+      state.printQueue = (state.printQueue || []).filter(p => p.status !== 'Selesai');
+      saveState();
+      if (getCloudBaseUrl()) {
+        await Promise.all(doneItems.map(p => deletePrintJobFromCloud(p.id)));
+      }
+      document.getElementById('adminPrintNotifBanner')?.classList.add('hidden');
+      renderAdminStats();
+      renderAdminPrintQueue();
+      showToast(`${doneItems.length} antrian yang sudah selesai diprint dihapus.`, 'success');
+    }
+
+    function renderAdminPrintQueue() {
+      const list = document.getElementById('adminPrintQueueList');
+      const toolbar = document.getElementById('adminPrintQueueToolbar');
+      const doneCount = (state.printQueue || []).filter(p => p.status === 'Selesai').length;
+      const waitCount = (state.printQueue || []).length - doneCount;
+      if (toolbar) {
+        toolbar.innerHTML = state.printQueue.length ? `
+          <div class="text-xs text-theme-muted">
+            Menunggu: <strong class="text-amber-700">${waitCount}</strong> • Selesai Diprint: <strong class="text-emerald-700">${doneCount}</strong>
+          </div>
+          ${doneCount > 0 ? `
+            <button type="button" onclick="clearCompletedPrintQueue()" class="px-3 py-1.5 rounded-xl border border-red-200 bg-red-50 text-red-700 text-xs font-semibold flex items-center gap-1.5 hover:bg-red-100">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              <span>Hapus Semua yang Selesai (${doneCount})</span>
+            </button>
+          ` : ''}
+        ` : '';
+      }
+      if (state.printQueue.length === 0) {
+        list.innerHTML = `<div class="col-span-full card-elevated p-8 text-center text-sm text-theme-muted">Belum ada antrian print dari customer.</div>`;
+        lucide.createIcons();
+        return;
+      }
+      list.innerHTML = state.printQueue.map(item => {
+        const phoneVal = resolveItemPhone(item);
+        const isDone = item.status === 'Selesai';
+        return `
         <div class="card-elevated p-4 space-y-3">
           <div class="aspect-[3/4] rounded-xl overflow-hidden bg-theme-surface-2 border border-theme">
             <img src="${item.imageData}" alt="Print Preview" class="w-full h-full object-contain" />
@@ -3068,41 +3605,70 @@
           <div class="space-y-1">
             <div class="flex items-center justify-between gap-2">
               <strong class="text-sm">${item.customerName}</strong>
-              <span class="text-[11px] px-2 py-0.5 rounded-full ${item.status === 'Selesai' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'} font-semibold">${item.status}</span>
+              <span class="text-[11px] px-2 py-0.5 rounded-full ${isDone ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'} font-semibold">${item.status}</span>
             </div>
             <p class="text-xs text-theme-muted">${item.bookingCode} • ${item.paperSizeLabel || '4R'} • ${item.copies} Lembar • Pukul ${item.createdAt}</p>
+            ${item.printedAt ? `<p class="text-[11px] text-emerald-700 font-medium">✓ Diprint pukul ${item.printedAt}${item.waNotified ? ' • WA Terkirim' : ''}</p>` : ''}
             ${item.note ? `<p class="text-xs italic text-theme-muted">Catatan: "${item.note}"</p>` : ''}
           </div>
-          <div class="grid grid-cols-2 gap-2 pt-1">
+          <div class="flex items-center gap-1.5">
+            <input type="tel" id="queuePhone-${item.id}" value="${phoneVal}" onchange="updateQueueItemPhone('${item.id}', this.value)" placeholder="No. WA Customer (08xxx)" class="input-field !py-1.5 !px-2.5 text-xs flex-1" />
+            <button type="button" onclick="sendPrintDoneWa('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-[#25D366] text-white text-xs font-semibold flex items-center gap-1 shrink-0 hover:opacity-95" title="Kirim pemberitahuan WA ke customer">
+              <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+              <span>WA</span>
+            </button>
+          </div>
+          <div class="grid ${isDone ? 'grid-cols-3' : 'grid-cols-2'} gap-2 pt-1">
             <button type="button" onclick="printQueueItem('${item.id}')" class="bg-theme-accent py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1">
               <i data-lucide="printer" class="w-3.5 h-3.5"></i> Cetak
             </button>
             <button type="button" onclick="togglePrintStatus('${item.id}')" class="py-2 rounded-lg border border-theme bg-theme-surface-2 text-xs font-semibold">
-              ${item.status === 'Selesai' ? 'Ulangi' : 'Tandai Selesai'}
+              ${isDone ? 'Ulangi' : 'Selesai'}
             </button>
+            ${isDone ? `
+              <button type="button" onclick="deletePrintQueueItem('${item.id}')" class="py-2 rounded-lg border border-red-200 bg-red-50 text-red-700 text-xs font-semibold flex items-center justify-center gap-1 hover:bg-red-100">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus
+              </button>
+            ` : ''}
           </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
       lucide.createIcons();
     }
 
-    function printQueueItem(id) {
+    async function printQueueItem(id) {
       const item = state.printQueue.find(p => p.id === id);
       if (!item) return;
-      const area = document.getElementById('printArea');
-      area.innerHTML = `<img src="${item.imageData}" alt="Cetak NBS Studio" />`;
-      area.classList.remove('hidden');
-      window.print();
-      setTimeout(() => area.classList.add('hidden'), 500);
-    }
-
-    function togglePrintStatus(id) {
-      const item = state.printQueue.find(p => p.id === id);
-      if (!item) return;
-      item.status = item.status === 'Selesai' ? 'Menunggu Cetak' : 'Selesai';
+      triggerSinglePagePrint(item.imageData);
+      item.status = 'Selesai';
+      item.printedAt = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      item.statusUpdatedAt = Date.now();
       saveState();
+      if (getCloudBaseUrl()) await pushPrintJobToCloud(item);
       renderAdminStats();
       renderAdminPrintQueue();
+      showAdminPrintedBanner(item);
+      showToast(`Frame ${item.customerName} sudah diprint! Silakan kirim notif WA ke customer.`, 'success');
+    }
+
+    async function togglePrintStatus(id) {
+      const item = state.printQueue.find(p => p.id === id);
+      if (!item) return;
+      const nextDone = item.status !== 'Selesai';
+      item.status = nextDone ? 'Selesai' : 'Menunggu Cetak';
+      if (nextDone) {
+        item.printedAt = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      }
+      item.statusUpdatedAt = Date.now();
+      saveState();
+      if (getCloudBaseUrl()) await pushPrintJobToCloud(item);
+      renderAdminStats();
+      renderAdminPrintQueue();
+      if (nextDone) {
+        showAdminPrintedBanner(item);
+        showToast(`Frame ${item.customerName} ditandai selesai diprint!`, 'success');
+      }
     }
 
     function renderAdminBookings() {
@@ -3536,6 +4102,10 @@
       const count = await addCanvaFilesToState(files);
       saveState();
       renderAdminCustomTemplates();
+      renderEditorControls();
+      if (getCloudBaseUrl()) {
+        await pushPublicStateToCloud(false);
+      }
       showToast(`${count} template frame Canva ditambahkan ke Editor Studio!`, 'success');
     }
 
