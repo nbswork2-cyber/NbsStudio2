@@ -1028,9 +1028,9 @@
             </div>
             <div class="p-3 rounded-xl bg-theme-surface-2 space-y-2.5">
               <input type="text" id="newSlideCaption" placeholder="Judul / Caption slide (misal: Behind The Scene Wisuda)" class="input-field text-xs" />
-              <label class="cursor-pointer w-full py-2.5 rounded-xl bg-theme-accent text-xs font-semibold flex items-center justify-center gap-2">
+              <label id="heroSlideUploadLabel" class="cursor-pointer w-full py-2.5 rounded-xl bg-theme-accent text-xs font-semibold flex items-center justify-center gap-2">
                 <i data-lucide="film" class="w-4 h-4"></i>
-                <span>Unggah Foto atau Video Slide</span>
+                <span id="heroSlideUploadText">Unggah Foto atau Video Slide</span>
                 <input type="file" accept="image/*,video/*" multiple onchange="uploadHeroSlideMedia(event)" class="hidden" />
               </label>
             </div>
@@ -1559,7 +1559,12 @@
       PUBLIC_STORE_KEYS.forEach(k => {
         if (srcState[k] !== undefined) snap[k] = srcState[k];
       });
-      snap.updatedAt = Number(srcState.updatedAt) || Date.now();
+      if (Array.isArray(srcState.heroSlides) && srcState.heroSlides.length === 0) {
+        snap.heroSlidesEmpty = true;
+      } else {
+        snap.heroSlidesEmpty = false;
+      }
+      snap.updatedAt = Number(srcState.publicUpdatedAt || srcState.updatedAt) || Date.now();
       return snap;
     }
 
@@ -1590,6 +1595,7 @@
           body: JSON.stringify(payload)
         });
         if (!res.ok) throw new Error('HTTP ' + res.status);
+        state.publicUpdatedAt = payload.updatedAt;
         updateCloudSyncBadge('Cloud Sync Aktif', true);
         if (showFeedback) showToast('Perubahan berhasil disinkronkan ke Cloud!', 'success');
         return true;
@@ -1723,6 +1729,15 @@
             PUBLIC_STORE_KEYS.forEach(k => {
               if (remote[k] !== undefined) state[k] = remote[k];
             });
+            if (remote.heroSlidesEmpty === true) {
+              state.heroSlides = [];
+            }
+            if (remote.heroTitle === undefined && state.heroTitle === undefined) {
+              state.heroTitle = DEFAULT_HERO_TITLE;
+            }
+            if (remote.heroSubtitle === undefined && state.heroSubtitle === undefined) {
+              state.heroSubtitle = DEFAULT_HERO_SUBTITLE;
+            }
             state.publicUpdatedAt = remoteTs;
             changed = true;
           }
@@ -1849,6 +1864,9 @@
     function saveState(options = {}) {
       if (!options.skipTimestamp) {
         state.updatedAt = Date.now();
+        if (state.isAdminLoggedIn && !options.fromSync) {
+          state.publicUpdatedAt = state.updatedAt;
+        }
       }
       const persistState = getPersistableState();
       openNbsDb().then(idb => {
@@ -1862,6 +1880,7 @@
         fontSize: state.fontSize,
         heroTitle: state.heroTitle,
         heroSubtitle: state.heroSubtitle,
+        publicUpdatedAt: state.publicUpdatedAt || state.updatedAt,
         packages: state.packages,
         discounts: state.discounts,
         bankAccounts: state.bankAccounts,
@@ -1900,7 +1919,7 @@
       syncAllViews();
     }
 
-    function compressImageDataUrl(dataUrl, maxDim = 1080, quality = 0.8) {
+    function compressImageDataUrl(dataUrl, maxDim = 1080, quality = 0.8, forceJpeg = false) {
       return new Promise(resolve => {
         const img = new Image();
         img.onload = () => {
@@ -1913,11 +1932,57 @@
           c.width = w; c.height = h;
           const cx = c.getContext('2d');
           cx.drawImage(img, 0, 0, w, h);
-          const isPng = dataUrl.startsWith('data:image/png');
+          const isPng = !forceJpeg && dataUrl.startsWith('data:image/png');
           resolve(isPng ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', quality));
         };
         img.onerror = () => resolve(dataUrl);
         img.src = dataUrl;
+      });
+    }
+
+    function compressImageFileToDataUrl(file, maxDim = 1080, quality = 0.78, forceJpeg = true) {
+      return new Promise(resolve => {
+        if (!file) return resolve(null);
+        const tempUrl = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          try {
+            let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+              else { w = Math.round(w * maxDim / h); h = maxDim; }
+            }
+            const c = document.createElement('canvas');
+            c.width = w; c.height = h;
+            const cx = c.getContext('2d');
+            if (forceJpeg) {
+              cx.fillStyle = '#FFFFFF';
+              cx.fillRect(0, 0, w, h);
+            }
+            cx.drawImage(img, 0, 0, w, h);
+            const isPng = !forceJpeg && file.type === 'image/png';
+            const out = isPng ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', quality);
+            URL.revokeObjectURL(tempUrl);
+            resolve(out);
+          } catch (err) {
+            URL.revokeObjectURL(tempUrl);
+            resolve(null);
+          }
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(tempUrl);
+          resolve(null);
+        };
+        img.src = tempUrl;
+      });
+    }
+
+    function readFileAsDataUrlPromise(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = ev => resolve(ev.target.result);
+        reader.onerror = () => reject(new Error('Gagal membaca file'));
+        reader.readAsDataURL(file);
       });
     }
 
@@ -1971,12 +2036,12 @@
       }
       const fStyle = document.getElementById('adminFontStyle')?.value;
       const fSize = document.getElementById('adminFontSize')?.value;
-      const hTitle = document.getElementById('adminHeroTitle')?.value.trim();
-      const hSub = document.getElementById('adminHeroSubtitle')?.value.trim();
+      const hTitleEl = document.getElementById('adminHeroTitle');
+      const hSubEl = document.getElementById('adminHeroSubtitle');
       if (fStyle) state.fontStyle = fStyle;
       if (fSize) state.fontSize = fSize;
-      if (hTitle) state.heroTitle = hTitle;
-      if (hSub) state.heroSubtitle = hSub;
+      if (hTitleEl) state.heroTitle = hTitleEl.value.trim();
+      if (hSubEl) state.heroSubtitle = hSubEl.value.trim();
 
       const drvUrl = document.getElementById('adminDriveRootUrl')?.value.trim();
       if (drvUrl) state.googleDriveRootUrl = drvUrl;
@@ -2142,11 +2207,25 @@
 
     // ==================== HOME ====================
     function renderHeroSlider() {
-      const slides = (state.heroSlides && state.heroSlides.length) ? state.heroSlides : DEFAULT_HERO_SLIDES;
+      const slides = Array.isArray(state.heroSlides) ? state.heroSlides : DEFAULT_HERO_SLIDES;
+      const stage = document.getElementById('heroSlideStage');
+      if (!stage) return;
+      if (slides.length === 0) {
+        if (heroSlideTimer) clearInterval(heroSlideTimer);
+        stage.innerHTML = `<div class="w-full h-full flex flex-col items-center justify-center bg-theme-surface-2 text-theme-muted text-xs p-6 text-center">Belum ada foto/video tampilan.</div>`;
+        const badgeEl = document.getElementById('heroSlideTypeBadge');
+        const counterEl = document.getElementById('heroSlideCounter');
+        const capEl = document.getElementById('heroSlideCaption');
+        const dots = document.getElementById('heroSlideDots');
+        if (badgeEl) badgeEl.textContent = 'STUDIO';
+        if (counterEl) counterEl.textContent = '0 / 0';
+        if (capEl) capEl.textContent = '';
+        if (dots) dots.innerHTML = '';
+        return;
+      }
       if (currentHeroSlide >= slides.length) currentHeroSlide = 0;
       const slide = slides[currentHeroSlide];
-      const stage = document.getElementById('heroSlideStage');
-      if (!stage || !slide) return;
+      if (!slide) return;
 
       if (slide.type === 'video') {
         const homeHidden = document.getElementById('view-home')?.classList.contains('hidden');
@@ -2159,7 +2238,7 @@
 
       document.getElementById('heroSlideTypeBadge').textContent = slide.type === 'video' ? 'VIDEO STUDIO' : 'FOTO STUDIO';
       document.getElementById('heroSlideCounter').textContent = `${currentHeroSlide + 1} / ${slides.length}`;
-      document.getElementById('heroSlideCaption').textContent = slide.caption || 'NBS Studio Samarinda';
+      document.getElementById('heroSlideCaption').textContent = slide.caption ?? '';
 
       const dots = document.getElementById('heroSlideDots');
       dots.innerHTML = slides.map((_, idx) => `
@@ -2173,7 +2252,8 @@
     }
 
     function moveHeroSlide(delta) {
-      const slides = (state.heroSlides && state.heroSlides.length) ? state.heroSlides : DEFAULT_HERO_SLIDES;
+      const slides = Array.isArray(state.heroSlides) ? state.heroSlides : DEFAULT_HERO_SLIDES;
+      if (!slides.length) return;
       currentHeroSlide = (currentHeroSlide + delta + slides.length) % slides.length;
       renderHeroSlider();
     }
@@ -2187,12 +2267,28 @@
       renderHeroSlider();
       const hTitle = document.getElementById('heroTitleText');
       const hSub = document.getElementById('heroSubtitleText');
-      if (hTitle) hTitle.textContent = state.heroTitle || DEFAULT_HERO_TITLE;
-      if (hSub) hSub.textContent = state.heroSubtitle || DEFAULT_HERO_SUBTITLE;
-      const showcase = state.showcasePhotos && state.showcasePhotos.length === 3 ? state.showcasePhotos : DEFAULT_SHOWCASE;
+      const titleVal = state.heroTitle !== undefined && state.heroTitle !== null ? state.heroTitle : DEFAULT_HERO_TITLE;
+      const subVal = state.heroSubtitle !== undefined && state.heroSubtitle !== null ? state.heroSubtitle : DEFAULT_HERO_SUBTITLE;
+      if (hTitle) {
+        hTitle.textContent = titleVal;
+        hTitle.classList.toggle('hidden', !String(titleVal).trim());
+      }
+      if (hSub) {
+        hSub.textContent = subVal;
+        hSub.classList.toggle('hidden', !String(subVal).trim());
+      }
+      const showcase = Array.isArray(state.showcasePhotos) && state.showcasePhotos.length === 3 ? state.showcasePhotos : DEFAULT_SHOWCASE;
       showcase.forEach((src, i) => {
         const el = document.getElementById(`showcaseImg${i}`);
-        if (el) el.src = src;
+        if (el) {
+          if (src) {
+            el.src = src;
+            el.classList.remove('hidden');
+          } else {
+            el.removeAttribute('src');
+            el.classList.add('hidden');
+          }
+        }
       });
       const grid = document.getElementById('homePackagesGrid');
       const activePromos = state.discounts.filter(d => d.active);
@@ -4144,54 +4240,69 @@
       `).join('');
     }
 
-    function uploadHeroSlideMedia(e) {
-      const files = Array.from(e.target.files || []);
+    async function uploadHeroSlideMedia(e) {
+      const inputEl = e.target;
+      const files = Array.from(inputEl.files || []);
       if (!files.length) return;
-      const customCaption = document.getElementById('newSlideCaption').value.trim();
+      const customCaption = (document.getElementById('newSlideCaption')?.value || '').trim();
       const validFiles = [];
       for (const file of files) {
-        if (file.type.startsWith('video/') && file.size > 8 * 1024 * 1024) {
-          showToast(`Video "${file.name}" melebihi 8 MB. Kompres video agar HP tidak berat/reload otomatis.`, 'error');
+        if (file.type.startsWith('video/') && file.size > 5 * 1024 * 1024) {
+          showToast(`Video "${file.name}" melebihi 5 MB. Kompres video agar cepat tersimpan & sinkron.`, 'error');
+          continue;
+        }
+        if (!file.type.startsWith('image/') && !file.type.startsWith('video/')) {
+          showToast(`Format "${file.name}" tidak didukung. Pilih foto atau video MP4/WebM.`, 'error');
           continue;
         }
         validFiles.push(file);
       }
       if (!validFiles.length) {
-        e.target.value = '';
+        inputEl.value = '';
         return;
       }
+
       isMediaUploading = true;
-      let done = 0;
-      validFiles.forEach((file, idx) => {
-        const isVideo = file.type.startsWith('video/');
-        const reader = new FileReader();
-        reader.onload = async ev => {
-          try {
-            const mediaSrc = isVideo ? ev.target.result : await compressImageDataUrl(ev.target.result, 1080, 0.78);
-            state.heroSlides = state.heroSlides || [...DEFAULT_HERO_SLIDES];
+      const uploadTextEl = document.getElementById('heroSlideUploadText');
+      if (uploadTextEl) uploadTextEl.textContent = `Memproses ${validFiles.length} media...`;
+
+      let added = 0;
+      try {
+        if (!Array.isArray(state.heroSlides)) {
+          state.heroSlides = [];
+        }
+        for (let idx = 0; idx < validFiles.length; idx++) {
+          const file = validFiles[idx];
+          const isVideo = file.type.startsWith('video/');
+          const mediaSrc = isVideo
+            ? await readFileAsDataUrlPromise(file)
+            : await compressImageFileToDataUrl(file, 1080, 0.78, true);
+          if (mediaSrc) {
             state.heroSlides.push({
-              id: 'sl-' + Date.now() + '-' + idx,
+              id: 'sl-' + Date.now() + '-' + idx + '-' + Math.floor(Math.random() * 1000),
               type: isVideo ? 'video' : 'image',
               src: mediaSrc,
               caption: customCaption || (isVideo ? 'Video Momen NBS Studio' : 'Hasil Foto NBS Studio')
             });
-          } finally {
-            done++;
-            if (done === validFiles.length) {
-              isMediaUploading = false;
-              saveState();
-              document.getElementById('newSlideCaption').value = '';
-              e.target.value = '';
-              showToast(`${validFiles.length} slide ditambahkan! Klik "Simpan Perubahan Foto & Video Tampilan".`, 'success');
-            }
+            added++;
           }
-        };
-        reader.onerror = () => {
-          done++;
-          if (done === validFiles.length) isMediaUploading = false;
-        };
-        reader.readAsDataURL(file);
-      });
+        }
+        if (added > 0) {
+          currentHeroSlide = state.heroSlides.length - 1;
+          saveState();
+          const capEl = document.getElementById('newSlideCaption');
+          if (capEl) capEl.value = '';
+          showToast(`${added} slide ditambahkan & langsung tampil di pratinjau!`, 'success');
+        } else {
+          showToast('Gagal memproses file media yang dipilih.', 'error');
+        }
+      } catch (err) {
+        showToast('Terjadi kesalahan saat memproses media slide.', 'error');
+      } finally {
+        isMediaUploading = false;
+        inputEl.value = '';
+        if (uploadTextEl) uploadTextEl.textContent = 'Unggah Foto atau Video Slide';
+      }
     }
 
     async function saveHeroSlidesChanges() {
@@ -4199,66 +4310,87 @@
       if (captionInputs.length && Array.isArray(state.heroSlides)) {
         captionInputs.forEach(inp => {
           const sl = state.heroSlides.find(x => x.id === inp.dataset.slideCaption);
-          if (sl) sl.caption = inp.value.trim() || sl.caption;
+          if (sl) sl.caption = inp.value.trim();
         });
       }
       saveState();
       if (getCloudBaseUrl()) {
         await pushPublicStateToCloud(true);
       } else {
-        showToast('Perubahan foto & video tampilan disimpan! Untuk HP lain, gunakan Cloud Sync atau Unduh index.html Terbaru.', 'info');
+        showToast('Perubahan foto & video tampilan disimpan!', 'success');
       }
     }
 
-    function deleteHeroSlide(id) {
+    async function deleteHeroSlide(id) {
+      const beforeLen = (state.heroSlides || []).length;
       state.heroSlides = (state.heroSlides || []).filter(sl => sl.id !== id);
-      if (state.heroSlides.length === 0) state.heroSlides = [...DEFAULT_HERO_SLIDES];
+      if (currentHeroSlide >= state.heroSlides.length) currentHeroSlide = 0;
       saveState();
-      renderAdminShowcaseAndBanks();
-      renderHeroSlider();
+      if (getCloudBaseUrl()) {
+        await pushPublicStateToCloud(false);
+      }
+      if (state.heroSlides.length < beforeLen) {
+        showToast('Slide beranda berhasil dihapus permanen!', 'success');
+      }
     }
 
     function resetHeroSlides() {
       state.heroSlides = JSON.parse(JSON.stringify(DEFAULT_HERO_SLIDES));
       currentHeroSlide = 0;
       saveState();
-      renderAdminShowcaseAndBanks();
-      renderHeroSlider();
+      if (getCloudBaseUrl()) pushPublicStateToCloud(false);
       showToast('Slider beranda dikembalikan ke awal.', 'success');
     }
 
     function renderAdminShowcaseAndBanks() {
-      const slides = (state.heroSlides && state.heroSlides.length) ? state.heroSlides : DEFAULT_HERO_SLIDES;
+      const slides = Array.isArray(state.heroSlides) ? state.heroSlides : DEFAULT_HERO_SLIDES;
       const slideList = document.getElementById('adminHeroSlidesList');
       if (slideList) {
-        slideList.innerHTML = slides.map(sl => `
-          <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-theme-surface-2 border border-theme">
-            <div class="flex items-center gap-2.5 min-w-0">
+        slideList.innerHTML = slides.length === 0
+          ? `<p class="text-xs text-theme-muted p-3 rounded-xl bg-theme-surface-2 border border-theme">Semua slide tampilan telah dihapus. Unggah foto/video baru di atas atau klik Kembalikan Default.</p>`
+          : slides.map((sl, idx) => `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-theme-surface-2 border border-theme">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
               ${sl.type === 'video'
                 ? `<video src="${sl.src}" preload="metadata" muted class="w-12 h-12 rounded-lg object-cover bg-black shrink-0"></video>`
-                : `<img src="${sl.src}" alt="Slide" class="w-12 h-12 rounded-lg object-cover shrink-0" />`}
-              <div class="min-w-0">
-                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-theme-accent-soft">${sl.type === 'video' ? 'VIDEO' : 'FOTO'}</span>
+                : `<img src="${sl.src}" alt="Slide ${idx + 1}" class="w-12 h-12 rounded-lg object-cover shrink-0" />`}
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-theme-accent-soft">${sl.type === 'video' ? 'VIDEO' : 'FOTO'}</span>
+                  <span class="text-[10px] text-theme-muted">#${idx + 1}</span>
+                </div>
                 <input type="text" data-slide-caption="${sl.id}" value="${(sl.caption || '').replace(/"/g, '&quot;')}" class="input-field text-xs py-1 px-2 mt-1 w-full" placeholder="Caption slide..." />
               </div>
             </div>
-            <button type="button" onclick="deleteHeroSlide('${sl.id}')" class="p-1.5 text-red-600 shrink-0 hover:bg-red-50 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+            <button type="button" onclick="deleteHeroSlide('${sl.id}')" title="Hapus slide" class="px-2.5 py-1.5 text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 rounded-lg shrink-0 flex items-center gap-1">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              <span>Hapus</span>
+            </button>
           </div>
         `).join('');
       }
-      const showcase = state.showcasePhotos && state.showcasePhotos.length === 3 ? state.showcasePhotos : DEFAULT_SHOWCASE;
+      const showcase = Array.isArray(state.showcasePhotos) && state.showcasePhotos.length === 3 ? state.showcasePhotos : DEFAULT_SHOWCASE;
       const grid = document.getElementById('adminShowcaseGrid');
       if (grid) {
         grid.innerHTML = showcase.map((src, i) => `
           <div class="space-y-1.5">
-            <img src="${src}" alt="Galeri ${i + 1}" class="w-full aspect-[3/4] object-cover rounded-xl border border-theme" />
-            <label class="cursor-pointer block text-center py-1.5 rounded-lg bg-theme-surface-2 border border-theme text-[11px] font-semibold hover:border-[var(--accent)]">
-              Ganti Foto ${i + 1}
-              <input type="file" accept="image/*" onchange="replaceShowcasePhoto(${i}, event)" class="hidden" />
-            </label>
+            ${src
+              ? `<img src="${src}" alt="Galeri ${i + 1}" class="w-full aspect-[3/4] object-cover rounded-xl border border-theme" />`
+              : `<div class="w-full aspect-[3/4] rounded-xl border border-dashed border-theme bg-theme-surface-2 flex items-center justify-center text-[11px] text-theme-muted text-center p-2">Foto ${i + 1} dihapus</div>`
+            }
+            <div class="grid grid-cols-2 gap-1">
+              <label id="showcaseBtnLabel-${i}" class="cursor-pointer block text-center py-1.5 rounded-lg bg-theme-surface-2 border border-theme text-[11px] font-semibold hover:border-[var(--accent)]">
+                <span>${src ? 'Ganti' : 'Unggah'}</span>
+                <input type="file" accept="image/*" onchange="replaceShowcasePhoto(${i}, event)" class="hidden" />
+              </label>
+              <button type="button" onclick="deleteShowcasePhoto(${i})" class="py-1.5 rounded-lg bg-red-50 text-red-600 text-[11px] font-semibold hover:bg-red-100">
+                Hapus
+              </button>
+            </div>
           </div>
         `).join('');
       }
+      if (typeof lucide !== 'undefined') lucide.createIcons();
       const banks = (state.bankAccounts && state.bankAccounts.length) ? state.bankAccounts : DEFAULT_BANKS;
       if (document.getElementById('bank1Name')) {
         document.getElementById('bank1Name').value = banks[0]?.bank || '';
@@ -4271,8 +4403,8 @@
       if (document.getElementById('adminFontStyle')) {
         document.getElementById('adminFontStyle').value = state.fontStyle || 'classic';
         document.getElementById('adminFontSize').value = state.fontSize || '16px';
-        document.getElementById('adminHeroTitle').value = state.heroTitle || DEFAULT_HERO_TITLE;
-        document.getElementById('adminHeroSubtitle').value = state.heroSubtitle || DEFAULT_HERO_SUBTITLE;
+        document.getElementById('adminHeroTitle').value = state.heroTitle !== undefined && state.heroTitle !== null ? state.heroTitle : DEFAULT_HERO_TITLE;
+        document.getElementById('adminHeroSubtitle').value = state.heroSubtitle !== undefined && state.heroSubtitle !== null ? state.heroSubtitle : DEFAULT_HERO_SUBTITLE;
       }
       if (document.getElementById('adminCloudSyncUrl')) {
         document.getElementById('adminCloudSyncUrl').value = state.cloudSyncUrl || '';
@@ -4285,37 +4417,48 @@
       applyTypography();
     }
 
-    function saveTypographySettings(e) {
+    async function saveTypographySettings(e) {
       e.preventDefault();
       state.fontStyle = document.getElementById('adminFontStyle').value;
       state.fontSize = document.getElementById('adminFontSize').value;
-      state.heroTitle = document.getElementById('adminHeroTitle').value.trim() || DEFAULT_HERO_TITLE;
-      state.heroSubtitle = document.getElementById('adminHeroSubtitle').value.trim() || DEFAULT_HERO_SUBTITLE;
+      state.heroTitle = document.getElementById('adminHeroTitle').value.trim();
+      state.heroSubtitle = document.getElementById('adminHeroSubtitle').value.trim();
       applyTypography();
       saveState();
       renderHome();
+      if (getCloudBaseUrl()) {
+        await pushPublicStateToCloud(false);
+      }
       showToast('Tampilan tulisan & teks beranda berhasil disimpan!', 'success');
     }
 
-    function replaceShowcasePhoto(index, e) {
-      const file = e.target.files[0];
+    async function replaceShowcasePhoto(index, e) {
+      const inputEl = e.target;
+      const file = inputEl.files && inputEl.files[0];
       if (!file) return;
       isMediaUploading = true;
-      const reader = new FileReader();
-      reader.onload = async ev => {
-        try {
-          if (!state.showcasePhotos || state.showcasePhotos.length !== 3) {
-            state.showcasePhotos = [...DEFAULT_SHOWCASE];
-          }
-          state.showcasePhotos[index] = await compressImageDataUrl(ev.target.result, 960, 0.78);
-          saveState();
-          showToast(`Foto galeri #${index + 1} diganti! Klik "Simpan Perubahan Foto Galeri".`, 'success');
-        } finally {
-          isMediaUploading = false;
+      const labelEl = document.getElementById(`showcaseBtnLabel-${index}`);
+      const spanEl = labelEl ? labelEl.querySelector('span') : null;
+      if (spanEl) spanEl.textContent = 'Memproses...';
+
+      try {
+        if (!state.showcasePhotos || state.showcasePhotos.length !== 3) {
+          state.showcasePhotos = [...DEFAULT_SHOWCASE];
         }
-      };
-      reader.onerror = () => { isMediaUploading = false; };
-      reader.readAsDataURL(file);
+        const compressed = await compressImageFileToDataUrl(file, 880, 0.78, true);
+        if (!compressed) {
+          showToast(`Gagal memproses Foto Galeri #${index + 1}.`, 'error');
+          return;
+        }
+        state.showcasePhotos[index] = compressed;
+        saveState();
+        showToast(`Foto galeri #${index + 1} berhasil diganti!`, 'success');
+      } catch (err) {
+        showToast(`Gagal mengganti Foto Galeri #${index + 1}.`, 'error');
+      } finally {
+        isMediaUploading = false;
+        inputEl.value = '';
+      }
     }
 
     async function saveShowcaseChanges() {
@@ -4323,15 +4466,32 @@
       if (getCloudBaseUrl()) {
         await pushPublicStateToCloud(true);
       } else {
-        showToast('Perubahan foto galeri disimpan! Untuk HP lain, gunakan Cloud Sync atau Unduh index.html Terbaru.', 'info');
+        showToast('Perubahan foto galeri disimpan!', 'success');
       }
     }
 
-    function resetShowcasePhotos() {
+    async function deleteShowcasePhoto(index) {
+      if (!Array.isArray(state.showcasePhotos) || state.showcasePhotos.length !== 3) {
+        state.showcasePhotos = [...DEFAULT_SHOWCASE];
+      }
+      state.showcasePhotos[index] = '';
+      saveState();
+      renderAdminShowcaseAndBanks();
+      renderHome();
+      if (getCloudBaseUrl()) {
+        await pushPublicStateToCloud(false);
+      }
+      showToast(`Foto galeri #${index + 1} berhasil dihapus!`, 'success');
+    }
+
+    async function resetShowcasePhotos() {
       state.showcasePhotos = [...DEFAULT_SHOWCASE];
       saveState();
       renderAdminShowcaseAndBanks();
       renderHome();
+      if (getCloudBaseUrl()) {
+        await pushPublicStateToCloud(false);
+      }
       showToast('Foto galeri beranda dikembalikan ke awal.', 'success');
     }
 
