@@ -1336,6 +1336,7 @@
       discounts: JSON.parse(JSON.stringify(DEFAULT_DISCOUNTS)),
       bookings: JSON.parse(JSON.stringify(DEFAULT_BOOKINGS)),
       printQueue: [],
+      deletedPrintIds: [],
       customTemplates: [],
       deletedBuiltinTemplates: [],
       showcasePhotos: JSON.parse(JSON.stringify(DEFAULT_SHOWCASE)),
@@ -1667,10 +1668,129 @@
 
     async function deletePrintJobFromCloud(id) {
       const base = getCloudBaseUrl();
-      if (!base || !id) return;
+      if (!base || !id) return false;
       try {
-        await fetch(`${base}/nbs_studio_print_queue/${encodeURIComponent(id)}.json`, { method: 'DELETE' });
+        const res = await fetch(`${base}/nbs_studio_print_queue/${encodeURIComponent(id)}.json`, { method: 'DELETE' });
+        return res.ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    let printQueueEventSource = null;
+    let printQueueStreamUrl = '';
+
+    function applyRealtimePrintQueueSnapshot(dataObj) {
+      const deletedSet = new Set(Array.isArray(state.deletedPrintIds) ? state.deletedPrintIds : []);
+      const nowMs = Date.now();
+      if (dataObj === null) {
+        state.printQueue = (state.printQueue || []).filter(p => !deletedSet.has(p.id) && (nowMs - (p.createdAtMs || 0)) < 5000);
+      } else if (dataObj && typeof dataObj === 'object') {
+        const prevIds = new Set((state.printQueue || []).map(p => p.id));
+        const remoteJobs = Object.values(dataObj).filter(rj => rj && rj.id && !deletedSet.has(rj.id));
+        const remoteIdSet = new Set(remoteJobs.map(rj => rj.id));
+        const qMap = new Map();
+        (state.printQueue || []).forEach(p => {
+          if (!deletedSet.has(p.id) && (remoteIdSet.has(p.id) || (nowMs - (p.createdAtMs || 0)) < 5000)) {
+            qMap.set(p.id, p);
+          }
+        });
+        let addedNew = null;
+        remoteJobs.forEach(rj => {
+          if (!prevIds.has(rj.id)) addedNew = rj;
+          const ex = qMap.get(rj.id);
+          if (!ex) {
+            qMap.set(rj.id, rj);
+          } else {
+            const rjTs = Number(rj.statusUpdatedAt || rj.createdAtMs) || 0;
+            const exTs = Number(ex.statusUpdatedAt || ex.createdAtMs) || 0;
+            if (rjTs >= exTs) qMap.set(rj.id, { ...ex, ...rj });
+          }
+        });
+        state.printQueue = Array.from(qMap.values()).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+        if (addedNew && state.isAdminLoggedIn) {
+          showToast(`🖨️ Antrian print baru masuk dari ${addedNew.customerName}!`, 'info');
+        }
+      }
+      saveState({ skipCloud: true, skipTimestamp: true });
+      if (state.isAdminLoggedIn) {
+        renderAdminStats();
+        renderAdminPrintQueue();
+      }
+      if (editorState.sessionCode) checkCustomerPrintDoneNotif();
+    }
+
+    function startPrintQueueRealtimeSync() {
+      const base = getCloudBaseUrl();
+      if (!base || typeof EventSource === 'undefined') return;
+      if (!state.isAdminLoggedIn && !editorState.sessionCode) return;
+      const targetUrl = `${base}/nbs_studio_print_queue.json`;
+      if (printQueueEventSource && printQueueStreamUrl === targetUrl && printQueueEventSource.readyState !== 2) return;
+      stopPrintQueueRealtimeSync();
+      try {
+        printQueueStreamUrl = targetUrl;
+        const es = new EventSource(targetUrl);
+        const onStreamEvent = (ev) => {
+          try {
+            const payload = JSON.parse(ev.data);
+            if (!payload) return;
+            const path = payload.path || '/';
+            const val = payload.data;
+            if (path === '/') {
+              applyRealtimePrintQueueSnapshot(val);
+              return;
+            }
+            const jobId = decodeURIComponent(path.replace(/^\/+/, '').split('/')[0] || '');
+            if (!jobId) return;
+            const deletedSet = new Set(Array.isArray(state.deletedPrintIds) ? state.deletedPrintIds : []);
+            if (val === null) {
+              const beforeLen = (state.printQueue || []).length;
+              state.printQueue = (state.printQueue || []).filter(p => p.id !== jobId);
+              if (state.printQueue.length !== beforeLen) {
+                saveState({ skipCloud: true, skipTimestamp: true });
+                if (state.isAdminLoggedIn) {
+                  renderAdminStats();
+                  renderAdminPrintQueue();
+                }
+              }
+            } else if (typeof val === 'object' && !deletedSet.has(jobId)) {
+              const job = { id: jobId, ...val };
+              const idx = (state.printQueue || []).findIndex(p => p.id === jobId);
+              if (idx === -1) {
+                state.printQueue = [job, ...(state.printQueue || [])].sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+                if (state.isAdminLoggedIn) {
+                  showToast(`🖨️ Antrian print baru masuk dari ${job.customerName || 'Customer'}!`, 'info');
+                }
+              } else {
+                const ex = state.printQueue[idx];
+                const rjTs = Number(job.statusUpdatedAt || job.createdAtMs) || 0;
+                const exTs = Number(ex.statusUpdatedAt || ex.createdAtMs) || 0;
+                if (rjTs >= exTs) state.printQueue[idx] = { ...ex, ...job };
+              }
+              saveState({ skipCloud: true, skipTimestamp: true });
+              if (state.isAdminLoggedIn) {
+                renderAdminStats();
+                renderAdminPrintQueue();
+              }
+              if (editorState.sessionCode) checkCustomerPrintDoneNotif();
+            }
+          } catch (err) {}
+        };
+        es.addEventListener('put', onStreamEvent);
+        es.addEventListener('patch', onStreamEvent);
+        es.onerror = () => {
+          // Browser automatically reconnects EventSource; fallback poll also active
+        };
+        printQueueEventSource = es;
       } catch (e) {}
+    }
+
+    function stopPrintQueueRealtimeSync() {
+      if (printQueueEventSource) {
+        try { printQueueEventSource.close(); } catch (e) {}
+        printQueueEventSource = null;
+        printQueueStreamUrl = '';
+      }
     }
 
     function blobToDataUrl(blob) {
@@ -1789,9 +1909,23 @@
             const qRes = await fetch(`${base}/nbs_studio_print_queue.json?t=${Date.now()}`, { cache: 'no-store' });
             if (qRes.ok) {
               const qData = await qRes.json();
-              if (qData && typeof qData === 'object') {
-                const remoteJobs = Object.values(qData).filter(Boolean);
-                const qMap = new Map((state.printQueue || []).map(p => [p.id, p]));
+              const deletedSet = new Set(Array.isArray(state.deletedPrintIds) ? state.deletedPrintIds : []);
+              const nowMs = Date.now();
+              if (qData === null) {
+                const freshLocal = (state.printQueue || []).filter(p => !deletedSet.has(p.id) && (nowMs - (p.createdAtMs || 0)) < 5000);
+                if ((state.printQueue || []).length !== freshLocal.length) {
+                  state.printQueue = freshLocal;
+                  changed = true;
+                }
+              } else if (qData && typeof qData === 'object') {
+                const remoteJobs = Object.values(qData).filter(rj => rj && rj.id && !deletedSet.has(rj.id));
+                const remoteIdSet = new Set(remoteJobs.map(rj => rj.id));
+                const qMap = new Map();
+                (state.printQueue || []).forEach(p => {
+                  if (!deletedSet.has(p.id) && (remoteIdSet.has(p.id) || (nowMs - (p.createdAtMs || 0)) < 5000)) {
+                    qMap.set(p.id, p);
+                  }
+                });
                 remoteJobs.forEach(rj => {
                   const ex = qMap.get(rj.id);
                   if (!ex) {
@@ -1804,7 +1938,8 @@
                     }
                   }
                 });
-                state.printQueue = Array.from(qMap.values()).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+                const nextQueue = Array.from(qMap.values()).sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+                state.printQueue = nextQueue;
                 changed = true;
               }
             }
@@ -1908,6 +2043,7 @@
         bankAccounts: state.bankAccounts,
         googleDriveRootUrl: state.googleDriveRootUrl,
         cloudSyncUrl: state.cloudSyncUrl,
+        deletedPrintIds: (state.deletedPrintIds || []).slice(-200),
         updatedAt: state.updatedAt,
         isAdminLoggedIn: state.isAdminLoggedIn
       };
@@ -2949,8 +3085,14 @@
       const booking = state.bookings.find(b => b.code === editorState.sessionCode);
       if (!booking) return;
       const src = booking.photos[photoIdx];
-      if (!editorState.slots[editorState.activeSlot]) return;
-      editorState.slots[editorState.activeSlot].src = src;
+      const slot = editorState.slots[editorState.activeSlot];
+      if (!slot) return;
+      slot.src = src;
+      slot.fitMode = 'cover';
+      slot.zoom = 1;
+      slot.panX = 0;
+      slot.panY = 0;
+      syncSlotTransformInputs();
       renderCanvas();
     }
 
@@ -3475,12 +3617,14 @@
 
     function getSlotRects(layout, W, H) {
       if (editorState.customOverlayImg && editorState.autoGridActive && Array.isArray(editorState.detectedSlots) && editorState.detectedSlots.length > 0) {
-        return editorState.detectedSlots.map(r => ({
-          x: r.x * W - 2,
-          y: r.y * H - 2,
-          w: r.w * W + 4,
-          h: r.h * H + 4
-        }));
+        const bleed = Math.max(6, Math.round(W * 0.008));
+        return editorState.detectedSlots.map(r => {
+          const sx = Math.max(0, r.x * W - bleed);
+          const sy = Math.max(0, r.y * H - bleed);
+          const sw = Math.min(W - sx, r.w * W + bleed * 2);
+          const sh = Math.min(H - sy, r.h * H + bleed * 2);
+          return { x: sx, y: sy, w: sw, h: sh };
+        });
       }
       const pad = 54;
       const footerH = 140;
@@ -3678,10 +3822,20 @@
               drawH = drawW / imgRatio;
             }
           }
-          const maxPanX = (drawW > r.w + 4) ? (drawW - r.w) / 2 : Math.abs(r.w - drawW) / 2 + r.w * 0.12;
-          const maxPanY = (drawH > r.h + 4) ? (drawH - r.h) / 2 : Math.abs(r.h - drawH) / 2 + r.h * 0.12;
-          const dx = (r.w - drawW) / 2 + ((slot.panX || 0) / 100) * maxPanX;
-          const dy = (r.h - drawH) / 2 + ((slot.panY || 0) / 100) * maxPanY;
+          let dx, dy;
+          if (fitMode === 'cover') {
+            const maxPanX = Math.max(0, (drawW - r.w) / 2);
+            const maxPanY = Math.max(0, (drawH - r.h) / 2);
+            dx = (r.w - drawW) / 2 + ((slot.panX || 0) / 100) * maxPanX;
+            dy = (r.h - drawH) / 2 + ((slot.panY || 0) / 100) * maxPanY;
+            dx = Math.min(0, Math.max(r.w - drawW, dx));
+            dy = Math.min(0, Math.max(r.h - drawH, dy));
+          } else {
+            const maxPanX = Math.max(0, Math.abs(r.w - drawW) / 2 + r.w * 0.12);
+            const maxPanY = Math.max(0, Math.abs(r.h - drawH) / 2 + r.h * 0.12);
+            dx = (r.w - drawW) / 2 + ((slot.panX || 0) / 100) * maxPanX;
+            dy = (r.h - drawH) / 2 + ((slot.panY || 0) / 100) * maxPanY;
+          }
           const filterId = slot.filter || 'none';
           const hasAdj = (slot.bright ?? 100) !== 100 || (slot.contrast ?? 100) !== 100 || (slot.sat ?? 100) !== 100 || (slot.warm ?? 0) !== 0;
           if (filterId === 'none' && !hasAdj) {
@@ -3870,19 +4024,22 @@
       window.addEventListener('touchend', onUp);
     })();
 
-    async function exportExactEditorImage() {
+    async function exportExactEditorImage(forCloudQueue = false) {
       const prevSel = editorState.selectedStickerId;
       editorState.selectedStickerId = null;
       await renderCanvas();
       const canvas = document.getElementById('editorCanvas');
       let dataUrl = canvas.toDataURL('image/png');
+      if (forCloudQueue && dataUrl.length > 1400000) {
+        dataUrl = canvas.toDataURL('image/jpeg', 0.93);
+      }
       editorState.selectedStickerId = prevSel;
       renderCanvas();
       return dataUrl;
     }
 
     async function createPrintQueueEntry(showFeedback = true) {
-      const dataUrl = await exportExactEditorImage();
+      const dataUrl = await exportExactEditorImage(true);
       const booking = state.bookings.find(b => b.code === editorState.sessionCode);
       const copies = parseInt(document.getElementById('printCopies')?.value, 10) || 1;
       const note = (document.getElementById('printNote')?.value || '').trim();
@@ -3995,6 +4152,10 @@
         state.isAdminLoggedIn = true;
         saveState();
         renderAdminView();
+        if (getCloudBaseUrl()) {
+          pullPublicStateFromCloud(false);
+          startPrintQueueRealtimeSync();
+        }
         showToast('Selamat datang, Admin NBS Studio!', 'success');
       } else {
         err.classList.remove('hidden');
@@ -4003,6 +4164,7 @@
 
     function logoutAdmin() {
       state.isAdminLoggedIn = false;
+      if (!editorState.sessionCode) stopPrintQueueRealtimeSync();
       saveState();
       renderAdminView();
     }
@@ -4258,27 +4420,36 @@
       renderAdminPrintQueue();
     }
 
-    async function deletePrintQueueItem(id) {
-      state.printQueue = (state.printQueue || []).filter(p => p.id !== id);
-      saveState();
-      if (getCloudBaseUrl()) await deletePrintJobFromCloud(id);
-      renderAdminStats();
-      renderAdminPrintQueue();
-      showToast('Item antrian print dihapus.', 'info');
+    function markPrintIdsDeleted(ids) {
+      const prev = Array.isArray(state.deletedPrintIds) ? state.deletedPrintIds : [];
+      const merged = Array.from(new Set([...prev, ...ids])).slice(-200);
+      state.deletedPrintIds = merged;
     }
 
-    async function clearCompletedPrintQueue() {
+    function deletePrintQueueItem(id) {
+      markPrintIdsDeleted([id]);
+      state.printQueue = (state.printQueue || []).filter(p => p.id !== id);
+      saveState();
+      renderAdminStats();
+      renderAdminPrintQueue();
+      showToast('Item antrian print langsung dihapus.', 'info');
+      if (getCloudBaseUrl()) deletePrintJobFromCloud(id);
+    }
+
+    function clearCompletedPrintQueue() {
       const doneItems = (state.printQueue || []).filter(p => p.status === 'Selesai');
       if (!doneItems.length) return;
+      const doneIds = doneItems.map(p => p.id);
+      markPrintIdsDeleted(doneIds);
       state.printQueue = (state.printQueue || []).filter(p => p.status !== 'Selesai');
       saveState();
-      if (getCloudBaseUrl()) {
-        await Promise.all(doneItems.map(p => deletePrintJobFromCloud(p.id)));
-      }
       document.getElementById('adminPrintNotifBanner')?.classList.add('hidden');
       renderAdminStats();
       renderAdminPrintQueue();
-      showToast(`${doneItems.length} antrian yang sudah selesai diprint dihapus.`, 'success');
+      showToast(`${doneItems.length} antrian yang sudah selesai diprint langsung dihapus.`, 'success');
+      if (getCloudBaseUrl()) {
+        doneIds.forEach(id => deletePrintJobFromCloud(id));
+      }
     }
 
     function renderAdminPrintQueue() {
@@ -5288,11 +5459,14 @@
             renderHome();
           }
         }
+        startPrintQueueRealtimeSync();
         setInterval(() => {
           if (document.visibilityState === 'visible' && getCloudBaseUrl()) {
-            pullPublicStateFromCloud(false);
+            if (state.isAdminLoggedIn || editorState.sessionCode) {
+              pullPublicStateFromCloud(false);
+            }
           }
-        }, 25000);
+        }, 5000);
       }
       lucide.createIcons();
     });
