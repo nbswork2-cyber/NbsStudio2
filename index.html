@@ -170,6 +170,129 @@
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
+    /* === Enhanced Aesthetic & Studio Polish === */
+    body {
+      background-image:
+        radial-gradient(ellipse 90% 55% at 15% 0%, color-mix(in srgb, var(--accent) 10%, transparent) 0%, transparent 60%),
+        radial-gradient(ellipse 75% 45% at 88% 100%, color-mix(in srgb, var(--accent) 8%, transparent) 0%, transparent 55%);
+      background-attachment: fixed;
+    }
+
+    header {
+      box-shadow: 0 6px 28px rgba(0, 0, 0, 0.04);
+      border-bottom-color: color-mix(in srgb, var(--border) 75%, transparent) !important;
+    }
+
+    .card-elevated {
+      background-color: var(--surface);
+      border: 1px solid color-mix(in srgb, var(--border) 88%, transparent);
+      border-radius: 1.35rem;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.045), 0 1px 2px rgba(0, 0, 0, 0.025);
+    }
+
+    .card-elevated:hover {
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.065), 0 2px 6px rgba(0, 0, 0, 0.03);
+    }
+
+    .bg-theme-accent {
+      box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 28%, transparent);
+    }
+    .bg-theme-accent:hover {
+      box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 36%, transparent);
+      transform: translateY(-1px);
+    }
+
+    .nav-btn.active {
+      box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 30%, transparent);
+    }
+
+    .input-field:focus {
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+    }
+
+    /* Refined studio scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: color-mix(in srgb, var(--muted) 32%, transparent);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--accent);
+    }
+
+    /* Studio canvas backdrop */
+    .canvas-stage {
+      background-image:
+        radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 65%),
+        radial-gradient(color-mix(in srgb, var(--muted) 18%, transparent) 1px, transparent 1px);
+      background-size: 100% 100%, 16px 16px;
+    }
+
+    /* Enhanced GIF Preview & Controls */
+    #gifPreviewCanvas {
+      border-radius: 0.9rem;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.18), 0 0 0 1px color-mix(in srgb, var(--border) 60%, transparent);
+      background: #18181B;
+      max-width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .gif-live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background: #ef4444;
+      box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.65);
+      animation: gifPulse 1.5s infinite;
+    }
+    .gif-live-dot.paused {
+      background: #9ca3af;
+      animation: none;
+      box-shadow: none;
+    }
+    @keyframes gifPulse {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); }
+      70% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+
+    .gif-thumb-btn {
+      position: relative;
+      border-radius: 0.65rem;
+      overflow: hidden;
+      border: 2px solid transparent;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .gif-thumb-btn.active {
+      border-color: var(--accent);
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 6px 14px color-mix(in srgb, var(--accent) 32%, transparent);
+    }
+
+    .gif-chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      transition: all 0.18s ease;
+    }
+    .gif-chip:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+    .gif-chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 26%, transparent);
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -568,6 +691,10 @@
               <i data-lucide="hard-drive" class="w-3.5 h-3.5 text-theme-accent"></i>
               <span>Folder Google Drive</span>
             </a>
+            <button type="button" onclick="switchEditorTab('gif')" class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-[var(--accent)]/40 bg-theme-accent-soft hover:opacity-90 flex items-center gap-1.5">
+              <span class="gif-live-dot"></span>
+              <span>GIF Frame</span>
+            </button>
             <button type="button" onclick="autoFillSlots()" class="px-3.5 py-2 rounded-xl text-xs font-medium border border-theme bg-theme-surface-2 hover:opacity-90 flex items-center gap-1.5">
               <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
               <span>Isi Otomatis Frame</span>
@@ -599,7 +726,7 @@
 
           <!-- Center: Live Interactive Canvas -->
           <div class="lg:col-span-5 flex flex-col items-center space-y-3">
-            <div class="card-elevated p-4 w-full flex flex-col items-center justify-center bg-theme-surface-2/60">
+            <div class="card-elevated canvas-stage p-4 sm:p-5 w-full flex flex-col items-center justify-center bg-theme-surface-2/60 relative overflow-hidden">
               <canvas id="editorCanvas" width="900" height="1350"></canvas>
               <div class="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs text-theme-muted">
                 <span>Slot Aktif: <strong id="activeSlotLabel" class="text-theme-accent">Slot 1</strong></span>
@@ -649,16 +776,40 @@
                 </div>
               </div>
             </div>
+
+            <!-- Live Mini GIF Preview Strip -->
+            <div id="miniGifCard" class="card-elevated p-3.5 w-full flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-12 h-14 rounded-lg overflow-hidden bg-zinc-900 shrink-0 border border-theme relative shadow-sm">
+                  <canvas id="miniGifCanvas" width="120" height="140" class="w-full h-full object-cover"></canvas>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span id="miniGifDot" class="gif-live-dot"></span>
+                    <span class="text-xs font-bold truncate">GIF Foto Ganti-Ganti</span>
+                    <span id="miniGifCount" class="text-[10px] px-1.5 py-0.5 rounded-full bg-theme-accent-soft font-semibold shrink-0">0 foto</span>
+                  </div>
+                  <p class="text-[11px] text-theme-muted truncate">Otomatis dari foto pilihanmu di frame</p>
+                </div>
+              </div>
+              <button type="button" onclick="switchEditorTab('gif')" class="px-3 py-2 rounded-xl bg-theme-accent text-xs font-semibold whitespace-nowrap shrink-0 flex items-center gap-1.5">
+                <i data-lucide="clapperboard" class="w-3.5 h-3.5"></i>
+                <span>Atur &amp; Unduh</span>
+              </button>
+            </div>
           </div>
 
           <!-- Right: Tools Panel -->
           <div class="lg:col-span-4 card-elevated p-4 space-y-4">
             <!-- Tool Tabs -->
-            <div class="grid grid-cols-4 gap-1 p-1 rounded-xl bg-theme-surface-2">
-              <button type="button" data-etab="frame" onclick="switchEditorTab('frame')" class="etab-btn py-2 rounded-lg text-xs font-semibold bg-theme-surface shadow-sm">Frame</button>
-              <button type="button" data-etab="filter" onclick="switchEditorTab('filter')" class="etab-btn py-2 rounded-lg text-xs font-semibold text-theme-muted">Filter</button>
-              <button type="button" data-etab="emoji" onclick="switchEditorTab('emoji')" class="etab-btn py-2 rounded-lg text-xs font-semibold text-theme-muted">Emoji</button>
-              <button type="button" data-etab="print" onclick="switchEditorTab('print')" class="etab-btn py-2 rounded-lg text-xs font-semibold text-theme-muted">Print</button>
+            <div class="grid grid-cols-5 gap-1 p-1 rounded-xl bg-theme-surface-2">
+              <button type="button" data-etab="frame" onclick="switchEditorTab('frame')" class="etab-btn py-2 rounded-lg text-[11px] sm:text-xs font-semibold bg-theme-surface shadow-sm">Frame</button>
+              <button type="button" data-etab="filter" onclick="switchEditorTab('filter')" class="etab-btn py-2 rounded-lg text-[11px] sm:text-xs font-semibold text-theme-muted">Filter</button>
+              <button type="button" data-etab="emoji" onclick="switchEditorTab('emoji')" class="etab-btn py-2 rounded-lg text-[11px] sm:text-xs font-semibold text-theme-muted">Emoji</button>
+              <button type="button" data-etab="gif" onclick="switchEditorTab('gif')" class="etab-btn py-2 rounded-lg text-[11px] sm:text-xs font-semibold text-theme-muted flex items-center justify-center gap-1">
+                <span>GIF</span>
+              </button>
+              <button type="button" data-etab="print" onclick="switchEditorTab('print')" class="etab-btn py-2 rounded-lg text-[11px] sm:text-xs font-semibold text-theme-muted">Print</button>
             </div>
 
             <!-- E-Tab: Frame & Canva Templates -->
@@ -776,6 +927,116 @@
                 </div>
                 <button type="button" onclick="clearAllStickers()" class="w-full py-2 rounded-lg border border-theme text-xs font-medium hover:bg-theme-surface">Bersihkan Semua Stiker</button>
               </div>
+            </div>
+
+            <!-- E-Tab: GIF Foto Ganti-Ganti -->
+            <div id="etab-gif" class="hidden space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span id="gifStatusDot" class="gif-live-dot"></span>
+                  <label class="text-xs font-semibold uppercase tracking-wide">GIF Foto Ganti-Ganti</label>
+                </div>
+                <span id="gifFrameCounter" class="text-[11px] px-2 py-0.5 rounded-full bg-theme-accent-soft font-semibold">0 / 0</span>
+              </div>
+              <p class="text-[11px] text-theme-muted leading-relaxed">
+                Otomatis mengambil semua foto yang kamu pilih di frame (lengkap dengan filter &amp; penyesuaiannya) menjadi animasi GIF estetik siap share!
+              </p>
+
+              <!-- Live GIF Preview Stage -->
+              <div class="canvas-stage rounded-2xl p-3 border border-theme bg-theme-surface-2/70 flex flex-col items-center justify-center gap-2.5 relative">
+                <div class="w-full flex items-center justify-center">
+                  <canvas id="gifPreviewCanvas" width="420" height="525"></canvas>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button type="button" id="gifPrevBtn" onclick="stepGifFrame(-1)" class="w-8 h-8 rounded-full border border-theme bg-theme-surface flex items-center justify-center hover:border-[var(--accent)]" title="Foto sebelumnya">
+                    <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                  </button>
+                  <button type="button" id="gifPlayPauseBtn" onclick="toggleGifPlayback()" class="px-4 py-1.5 rounded-full bg-theme-accent text-xs font-semibold flex items-center gap-1.5">
+                    <i data-lucide="pause" class="w-3.5 h-3.5"></i>
+                    <span id="gifPlayPauseLabel">Jeda</span>
+                  </button>
+                  <button type="button" id="gifNextBtn" onclick="stepGifFrame(1)" class="w-8 h-8 rounded-full border border-theme bg-theme-surface flex items-center justify-center hover:border-[var(--accent)]" title="Foto berikutnya">
+                    <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Filmstrip of Selected Frame Photos -->
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span class="font-semibold text-theme-muted">Urutan Foto di GIF (dari Frame)</span>
+                  <span class="text-theme-muted">Klik untuk lompat</span>
+                </div>
+                <div id="gifThumbStrip" class="grid grid-cols-4 gap-2"></div>
+              </div>
+
+              <!-- GIF Controls -->
+              <div class="p-3 rounded-xl bg-theme-surface-2 border border-theme space-y-3">
+                <!-- Speed -->
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between text-[11px]">
+                    <span class="font-semibold text-theme-muted">Kecepatan Ganti Foto</span>
+                    <strong id="gifSpeedVal">550 ms</strong>
+                  </div>
+                  <div class="grid grid-cols-4 gap-1.5">
+                    <button type="button" data-gif-speed="900" onclick="setGifSpeed(900)" class="gif-chip py-1 rounded-lg text-[10px] font-semibold">Lambat</button>
+                    <button type="button" data-gif-speed="550" onclick="setGifSpeed(550)" class="gif-chip active py-1 rounded-lg text-[10px] font-semibold">Normal</button>
+                    <button type="button" data-gif-speed="320" onclick="setGifSpeed(320)" class="gif-chip py-1 rounded-lg text-[10px] font-semibold">Cepat</button>
+                    <button type="button" data-gif-speed="180" onclick="setGifSpeed(180)" class="gif-chip py-1 rounded-lg text-[10px] font-semibold">Kilat</button>
+                  </div>
+                  <input type="range" id="gifSpeedSlider" min="150" max="1500" step="10" value="550" oninput="setGifSpeed(Number(this.value))" class="w-full accent-[var(--accent)]" />
+                </div>
+
+                <!-- Transition -->
+                <div class="space-y-1.5">
+                  <span class="block text-[11px] font-semibold text-theme-muted">Efek Transisi</span>
+                  <div class="grid grid-cols-3 gap-1.5">
+                    <button type="button" data-gif-trans="cut" onclick="setGifTransition('cut')" class="gif-chip active py-1.5 rounded-lg text-[10px] font-semibold">Instan</button>
+                    <button type="button" data-gif-trans="fade" onclick="setGifTransition('fade')" class="gif-chip py-1.5 rounded-lg text-[10px] font-semibold">Fade Halus</button>
+                    <button type="button" data-gif-trans="zoom" onclick="setGifTransition('zoom')" class="gif-chip py-1.5 rounded-lg text-[10px] font-semibold">Zoom Pop</button>
+                  </div>
+                </div>
+
+                <!-- Aspect Ratio -->
+                <div class="space-y-1.5">
+                  <span class="block text-[11px] font-semibold text-theme-muted">Rasio Ukuran GIF</span>
+                  <div class="grid grid-cols-3 gap-1.5">
+                    <button type="button" data-gif-ratio="4:5" onclick="setGifRatio('4:5')" class="gif-chip active py-1.5 rounded-lg text-[10px] font-semibold">Portrait 4:5</button>
+                    <button type="button" data-gif-ratio="1:1" onclick="setGifRatio('1:1')" class="gif-chip py-1.5 rounded-lg text-[10px] font-semibold">Square 1:1</button>
+                    <button type="button" data-gif-ratio="9:16" onclick="setGifRatio('9:16')" class="gif-chip py-1.5 rounded-lg text-[10px] font-semibold">Story 9:16</button>
+                  </div>
+                </div>
+
+                <!-- Loop Mode & Frame Border -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-theme/70">
+                  <label class="flex items-center gap-1.5 text-[11px] cursor-pointer">
+                    <input type="checkbox" id="gifBoomerangToggle" onchange="toggleGifBoomerang(this.checked)" class="accent-[var(--accent)]" />
+                    <span class="font-medium">Boomerang (Bolak-balik)</span>
+                  </label>
+                  <label class="flex items-center gap-1.5 text-[11px] cursor-pointer">
+                    <input type="checkbox" id="gifBorderToggle" checked onchange="toggleGifBorder(this.checked)" class="accent-[var(--accent)]" />
+                    <span class="font-medium">Bingkai &amp; Logo NBS</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Export Progress Bar -->
+              <div id="gifExportProgressWrap" class="hidden space-y-1.5">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span id="gifExportStatus" class="font-semibold text-theme-accent">Menyusun file GIF...</span>
+                  <span id="gifExportPct" class="font-semibold">0%</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-theme-surface-2 overflow-hidden border border-theme">
+                  <div id="gifExportBar" class="h-full bg-theme-accent transition-all duration-150" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <!-- Export Button -->
+              <button type="button" id="gifDownloadBtn" onclick="downloadFrameGif()" class="w-full bg-theme-accent py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 shadow-sm">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>Unduh GIF Foto (.gif)</span>
+              </button>
+              <p class="text-[10px] text-center text-theme-muted">Diproses langsung di browser (tanpa upload ulang). Siap kirim ke WhatsApp, Instagram &amp; Story.</p>
             </div>
 
             <!-- E-Tab: Menu Print -->
@@ -1041,7 +1302,7 @@
               <label id="heroSlideUploadLabel" class="cursor-pointer w-full py-2.5 rounded-xl bg-theme-accent text-xs font-semibold flex items-center justify-center gap-2">
                 <i data-lucide="film" class="w-4 h-4"></i>
                 <span id="heroSlideUploadText">Unggah Foto atau Video Slide</span>
-                <input type="file" accept="image/*,video/*" multiple onchange="uploadHeroSlideMedia(event)" class="hidden" />
+                <input type="file" accept="image/*,video/mp4,video/webm,video/ogg,.mp4,.webm,.ogg,.m4v" multiple onchange="uploadHeroSlideMedia(event)" class="hidden" />
               </label>
             </div>
             <div id="adminHeroSlidesList" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
@@ -1263,7 +1524,7 @@
     ];
 
     const BUILTIN_TEMPLATES = [
-      { id: 'tpl-classic', name: 'Canva Classic White', bg: '#FFFFFF', border: '#E5E0D8', textCol: '#1F1B18', accent: '#B8864B', badge: 'Canva' },
+      { id: 'tpl-classic', name: 'Canva Classic White (Logo NBS)', bg: '#FFFFFF', border: '#E5E0D8', textCol: '#1F1B18', accent: '#B8864B', badge: 'Logo NBS' },
       { id: 'tpl-cream', name: 'Canva Editorial Cream', bg: '#F4EDE2', border: '#D7C7B2', textCol: '#2B2118', accent: '#9C6E38', badge: 'Canva' },
       { id: 'tpl-dark', name: 'Canva Noir Film', bg: '#18181B', border: '#3F3F46', textCol: '#FAFAFA', accent: '#D4A359', badge: 'Canva' },
       { id: 'tpl-pastel', name: 'Canva Pastel Rose', bg: '#FCECEF', border: '#F2C6D0', textCol: '#4A202D', accent: '#C85A72', badge: 'Canva' },
@@ -2259,6 +2520,11 @@
     }
 
     function navigate(view, updateHash = true) {
+      if (view !== 'editor' && typeof pauseGifLoopSilently === 'function') {
+        pauseGifLoopSilently();
+      } else if (view === 'editor' && typeof resumeGifLoopIfPlaying === 'function') {
+        resumeGifLoopIfPlaying();
+      }
       const validView = ['home', 'booking', 'editor', 'admin'].includes(view) ? view : 'home';
       ['home', 'booking', 'editor', 'admin'].forEach(v => {
         const el = document.getElementById(`view-${v}`);
@@ -2364,6 +2630,54 @@
     }
 
     // ==================== HOME ====================
+    const heroVideoBlobCache = new Map();
+
+    function normalizeVideoMime(rawMime, srcFallback = '') {
+      const m = String(rawMime || '').toLowerCase().trim();
+      if (m === 'video/x-m4v' || m === 'video/m4v') return 'video/mp4';
+      if (m === 'video/mp4' || m === 'video/webm' || m === 'video/ogg') return m;
+      if (m === 'video/quicktime') return 'video/mp4'; // try mp4 container fallback in Chrome Windows
+      const low = String(srcFallback || '').toLowerCase();
+      if (low.includes('.webm')) return 'video/webm';
+      if (low.includes('.ogg') || low.includes('.ogv')) return 'video/ogg';
+      return 'video/mp4';
+    }
+
+    function getPlayableVideoInfo(src) {
+      if (!src || typeof src !== 'string') return { url: '', mime: 'video/mp4' };
+      if (!src.startsWith('data:')) {
+        return { url: src, mime: normalizeVideoMime('', src) };
+      }
+      if (heroVideoBlobCache.has(src)) {
+        return heroVideoBlobCache.get(src);
+      }
+      try {
+        const commaIdx = src.indexOf(',');
+        if (commaIdx === -1) return { url: src, mime: 'video/mp4' };
+        const header = src.slice(5, commaIdx);
+        const mimePart = header.split(';')[0] || 'video/mp4';
+        const mime = normalizeVideoMime(mimePart, src);
+        const isBase64 = /;base64/i.test(header);
+        let blob;
+        if (isBase64) {
+          const b64 = src.slice(commaIdx + 1);
+          const bin = atob(b64);
+          const len = bin.length;
+          const bytes = new Uint8Array(len);
+          for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+          blob = new Blob([bytes], { type: mime });
+        } else {
+          blob = new Blob([decodeURIComponent(src.slice(commaIdx + 1))], { type: mime });
+        }
+        const blobUrl = URL.createObjectURL(blob);
+        const info = { url: blobUrl, mime };
+        heroVideoBlobCache.set(src, info);
+        return info;
+      } catch (err) {
+        console.warn('Video blob conversion fallback:', err);
+        return { url: src, mime: 'video/mp4' };
+      }
+    }
     function renderHeroSlider() {
       const stage = document.getElementById('heroSlideStage');
       if (!stage) return;
@@ -2392,9 +2706,39 @@
 
       if (slide.type === 'video') {
         const homeHidden = document.getElementById('view-home')?.classList.contains('hidden');
-        stage.innerHTML = homeHidden
-          ? `<div class="w-full h-full flex items-center justify-center bg-black text-white text-xs">Video Siap Diputar</div>`
-          : `<video src="${slide.src}" controls autoplay muted loop playsinline preload="metadata" class="w-full h-full object-cover bg-black"></video>`;
+        if (homeHidden) {
+          stage.innerHTML = `<div class="w-full h-full flex items-center justify-center bg-black text-white text-xs">Video Siap Diputar</div>`;
+        } else {
+          const vInfo = getPlayableVideoInfo(slide.src);
+          stage.innerHTML = `
+            <div class="relative w-full h-full bg-black">
+              <video id="heroSlideVideo" controls autoplay muted loop playsinline preload="auto" class="w-full h-full object-cover bg-black">
+                <source src="${escapeHtml(vInfo.url)}" type="${escapeHtml(vInfo.mime)}" />
+                Browser Anda tidak mendukung pemutaran video HTML5.
+              </video>
+              <div id="heroSlideVideoError" class="hidden absolute inset-0 flex flex-col items-center justify-center gap-2 bg-zinc-950/95 text-white p-5 text-center">
+                <p class="text-xs font-semibold">Video tidak dapat diputar di browser ini</p>
+                <p class="text-[11px] text-zinc-300 leading-relaxed">Untuk Google Chrome di Windows, gunakan video berformat <strong>MP4 (H.264)</strong> atau <strong>WebM</strong>.</p>
+                <button type="button" onclick="moveHeroSlide(1)" class="mt-1 px-3 py-1.5 rounded-lg bg-white text-zinc-900 text-[11px] font-semibold">Lanjut ke Slide Berikutnya</button>
+              </div>
+            </div>
+          `;
+          const vEl = document.getElementById('heroSlideVideo');
+          const errEl = document.getElementById('heroSlideVideoError');
+          if (vEl) {
+            vEl.addEventListener('error', () => {
+              if (errEl) errEl.classList.remove('hidden');
+            }, true);
+            vEl.muted = true;
+            try { vEl.load(); } catch (_) {}
+            const playPromise = vEl.play();
+            if (playPromise && typeof playPromise.catch === 'function') {
+              playPromise.catch(() => {
+                // Autoplay may be blocked by browser policy; user can click native Play button
+              });
+            }
+          }
+        }
       } else {
         stage.innerHTML = `<img src="${slide.src}" alt="${slide.caption || 'NBS Studio'}" class="w-full h-full object-cover transition duration-500" />`;
       }
@@ -2996,6 +3340,7 @@
     }
 
     function exitEditorSession() {
+      if (typeof stopGifLoop === 'function') stopGifLoop();
       editorState.sessionCode = null;
       renderEditorGate();
     }
@@ -3182,7 +3527,7 @@
     }
 
     function switchEditorTab(tab) {
-      ['frame', 'filter', 'emoji', 'print'].forEach(t => {
+      ['frame', 'filter', 'emoji', 'gif', 'print'].forEach(t => {
         const panel = document.getElementById(`etab-${t}`);
         if (!panel) return;
         const active = t === tab;
@@ -3195,8 +3540,11 @@
       });
       document.querySelectorAll('.etab-btn').forEach(btn => {
         const active = btn.dataset.etab === tab;
-        btn.className = `etab-btn py-2 rounded-lg text-xs font-semibold ${active ? 'bg-theme-surface shadow-sm' : 'text-theme-muted'}`;
+        btn.className = `etab-btn py-2 rounded-lg text-[11px] sm:text-xs font-semibold flex items-center justify-center gap-1 ${active ? 'bg-theme-surface shadow-sm' : 'text-theme-muted'}`;
       });
+      if (tab === 'gif' && typeof syncGifStudio === 'function') {
+        syncGifStudio();
+      }
     }
 
     function renderEditorControls() {
@@ -3602,15 +3950,25 @@
     // ==================== CANVAS RENDERING ENGINE ====================
     function loadImg(src) {
       if (!src) return Promise.resolve(null);
-      if (imageCache[src]) return Promise.resolve(imageCache[src]);
+      if (imageCache[src] && imageCache[src].complete && imageCache[src].naturalWidth > 0) {
+        return Promise.resolve(imageCache[src]);
+      }
       return new Promise(resolve => {
+        let settled = false;
+        const done = (val) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve(val);
+        };
+        const timer = setTimeout(() => done(null), 10000);
         const img = new Image();
-        img.crossOrigin = 'anonymous';
+        if (!/^data:|^blob:/i.test(src)) img.crossOrigin = 'anonymous';
         img.onload = () => {
           imageCache[src] = img;
-          resolve(img);
+          done(img);
         };
-        img.onerror = () => resolve(null);
+        img.onerror = () => done(null);
         img.src = src;
       });
     }
@@ -3867,21 +4225,58 @@
         ctx.drawImage(editorState.customOverlayImg, 0, 0, W, H);
       }
 
-      // Caption Footer (optional when Canva overlay is active)
+      // Caption Footer (tpl-classic uses NBS Studio logo instead of text)
       if (editorState.showCaption !== false) {
         const hexBg = (editorState.bgColor || '#FFFFFF').replace('#', '');
         const bgR = parseInt(hexBg.substring(0, 2), 16) || 255;
         const bgG = parseInt(hexBg.substring(2, 4), 16) || 255;
         const bgB = parseInt(hexBg.substring(4, 6), 16) || 255;
         const isDarkBg = (0.299 * bgR + 0.587 * bgG + 0.114 * bgB) < 128;
-        ctx.fillStyle = isDarkBg ? '#FAFAFA' : '#1F1B18';
-        ctx.font = '700 26px "Playfair Display", Georgia, serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(editorState.caption || 'NBS STUDIO • SAMARINDA', W / 2, H - 78);
+        const useClassicLogo = (editorState.templateId === 'tpl-classic' && !editorState.customOverlayImg);
 
-        ctx.fillStyle = isDarkBg ? '#A1A1AA' : '#78716C';
-        ctx.font = '500 16px Inter, sans-serif';
-        ctx.fillText('Jalan Juanda Nordu Bakes Lantai 2 • @nbs.studio2', W / 2, H - 44);
+        if (useClassicLogo) {
+          const logoImg = (typeof getNbsLogoImg === 'function') ? await getNbsLogoImg() : null;
+          const footerCenterY = H - 62;
+          if (logoImg && (logoImg.naturalWidth || logoImg.width) && (logoImg.naturalHeight || logoImg.height)) {
+            const lw = logoImg.naturalWidth || logoImg.width;
+            const lh = logoImg.naturalHeight || logoImg.height;
+            const maxLogoH = Math.max(46, Math.round(H * 0.058));
+            const maxLogoW = Math.round(W * 0.48);
+            let drawH = maxLogoH;
+            let drawW = Math.round(drawH * (lw / lh));
+            if (drawW > maxLogoW) {
+              drawW = maxLogoW;
+              drawH = Math.round(drawW * (lh / lw));
+            }
+            const lx = Math.round((W - drawW) / 2);
+            const ly = Math.round(footerCenterY - drawH / 2);
+            if (isDarkBg) {
+              const padX = Math.max(12, Math.round(W * 0.02));
+              const padY = Math.max(6, Math.round(H * 0.006));
+              ctx.save();
+              ctx.fillStyle = '#FFFFFF';
+              drawRoundedRect(ctx, lx - padX, ly - padY, drawW + padX * 2, drawH + padY * 2, Math.round(drawH * 0.35));
+              ctx.fill();
+              ctx.restore();
+            }
+            ctx.drawImage(logoImg, lx, ly, drawW, drawH);
+          } else {
+            ctx.fillStyle = isDarkBg ? '#FAFAFA' : '#1F1B18';
+            ctx.font = '700 26px "Playfair Display", Georgia, serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('NBS STUDIO', W / 2, footerCenterY);
+          }
+        } else {
+          ctx.fillStyle = isDarkBg ? '#FAFAFA' : '#1F1B18';
+          ctx.font = '700 26px "Playfair Display", Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(editorState.caption || 'NBS STUDIO • SAMARINDA', W / 2, H - 78);
+
+          ctx.fillStyle = isDarkBg ? '#A1A1AA' : '#78716C';
+          ctx.font = '500 16px Inter, sans-serif';
+          ctx.fillText('Jalan Juanda Nordu Bakes Lantai 2 • @nbs.studio2', W / 2, H - 44);
+        }
       }
 
       // Stickers / Emojis
@@ -3901,6 +4296,10 @@
         }
         ctx.restore();
       });
+
+      if (typeof syncGifStudioThrottled === 'function') {
+        syncGifStudioThrottled();
+      }
     }
 
     // Interactive Canvas Dragging for Stickers & Photo Slot Pan/Zoom
@@ -5053,11 +5452,19 @@
       const customCaption = (document.getElementById('newSlideCaption')?.value || '').trim();
       const validFiles = [];
       for (const file of files) {
-        if (file.type.startsWith('video/') && file.size > 5 * 1024 * 1024) {
+        const ext = (file.name.split('.').pop() || '').toLowerCase();
+        const isVideoByExt = ['mp4', 'webm', 'ogg', 'ogv', 'm4v', 'mov'].includes(ext);
+        const isImageByExt = ['jpg', 'jpeg', 'png', 'webp', 'gif'].includes(ext);
+        const isVid = file.type.startsWith('video/') || isVideoByExt;
+        const isImg = file.type.startsWith('image/') || isImageByExt;
+        if (isVid && file.size > 5 * 1024 * 1024) {
           showToast(`Video "${file.name}" melebihi 5 MB. Kompres video agar cepat tersimpan & sinkron.`, 'error');
           continue;
         }
-        if (!file.type.startsWith('image/') && !file.type.startsWith('video/')) {
+        if (isVid && ext === 'mov') {
+          showToast(`Catatan: file .MOV kadang tidak bisa diputar di Google Chrome Windows. Disarankan MP4 (H.264) atau WebM.`, 'info');
+        }
+        if (!isImg && !isVid) {
           showToast(`Format "${file.name}" tidak didukung. Pilih foto atau video MP4/WebM.`, 'error');
           continue;
         }
@@ -5079,7 +5486,8 @@
         }
         for (let idx = 0; idx < validFiles.length; idx++) {
           const file = validFiles[idx];
-          const isVideo = file.type.startsWith('video/');
+          const fExt = (file.name.split('.').pop() || '').toLowerCase();
+          const isVideo = file.type.startsWith('video/') || ['mp4', 'webm', 'ogg', 'ogv', 'm4v', 'mov'].includes(fExt);
           const mediaSrc = isVideo
             ? await readFileAsDataUrlPromise(file)
             : await compressImageFileToDataUrl(file, 1080, 0.78, true);
@@ -5158,7 +5566,7 @@
           <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-theme-surface-2 border border-theme">
             <div class="flex items-center gap-2.5 min-w-0 flex-1">
               ${sl.type === 'video'
-                ? `<video src="${sl.src}" preload="metadata" muted class="w-12 h-12 rounded-lg object-cover bg-black shrink-0"></video>`
+                ? `<video src="${escapeHtml(getPlayableVideoInfo(sl.src).url)}" preload="metadata" muted playsinline class="w-12 h-12 rounded-lg object-cover bg-black shrink-0"></video>`
                 : `<img src="${sl.src}" alt="Slide ${idx + 1}" class="w-12 h-12 rounded-lg object-cover shrink-0" />`}
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5">
@@ -5470,6 +5878,893 @@
       }
       lucide.createIcons();
     });
+
+    // ==================== GIF FOTO GANTI-GANTI STUDIO ENGINE ====================
+    const gifState = {
+      playing: true,
+      speedMs: 550,
+      transition: 'cut', // cut | fade | zoom
+      ratio: '4:5', // 4:5 | 1:1 | 9:16
+      boomerang: false,
+      showBorder: true,
+      currentIndex: 0,
+      direction: 1,
+      prevIndex: 0,
+      transitionProgress: 1,
+      transitionStart: 0,
+      lastSwitchTime: 0,
+      rafId: null,
+      cachedFrames: [], // { key, src, filter, canvas }
+      syncTimer: null,
+      exporting: false,
+      activePage: true
+    };
+
+    const GIF_RATIOS = {
+      '4:5': { w: 420, h: 525, ew: 480, eh: 600 },
+      '1:1': { w: 420, h: 420, ew: 500, eh: 500 },
+      '9:16': { w: 360, h: 640, ew: 405, eh: 720 }
+    };
+
+    function getGifSourceSlots() {
+      return (editorState.slots || []).filter(s => s && s.src);
+    }
+
+    let cachedNbsLogoImg = null;
+    async function getNbsLogoImg() {
+      if (cachedNbsLogoImg && cachedNbsLogoImg.complete && cachedNbsLogoImg.naturalWidth > 0) {
+        return cachedNbsLogoImg;
+      }
+      const domLogo = document.querySelector('img[alt="Logo NBS Studio"]') || document.querySelector('img[alt="NBS Logo"]');
+      if (!domLogo || !domLogo.src) return null;
+      if (domLogo.complete && domLogo.naturalWidth > 0) {
+        cachedNbsLogoImg = domLogo;
+        return cachedNbsLogoImg;
+      }
+      const loaded = await loadImg(domLogo.src);
+      if (loaded) cachedNbsLogoImg = loaded;
+      return cachedNbsLogoImg;
+    }
+
+    function buildGifSlotKey(slot) {
+      const logoReady = (cachedNbsLogoImg && cachedNbsLogoImg.complete && cachedNbsLogoImg.naturalWidth > 0) ? 1 : 0;
+      return [
+        slot.src,
+        slot.filter || 'none',
+        slot.bright ?? 100,
+        slot.contrast ?? 100,
+        slot.sat ?? 100,
+        slot.warm ?? 0,
+        gifState.ratio,
+        gifState.showBorder ? 1 : 0,
+        editorState.bgColor || '#FFFFFF',
+        logoReady
+      ].join('|');
+    }
+
+    function renderSingleGifFrameCanvas(img, slot, width, height, opts = {}) {
+      const c = document.createElement('canvas');
+      c.width = width;
+      c.height = height;
+      const ctx = c.getContext('2d');
+
+      const showBorder = opts.showBorder !== undefined ? opts.showBorder : gifState.showBorder;
+      const bgColor = editorState.bgColor || '#FFFFFF';
+      const hexBg = bgColor.replace('#', '');
+      const bgR = parseInt(hexBg.substring(0, 2), 16) || 255;
+      const bgG = parseInt(hexBg.substring(2, 4), 16) || 255;
+      const bgB = parseInt(hexBg.substring(4, 6), 16) || 255;
+      const isDarkBg = (0.299 * bgR + 0.587 * bgG + 0.114 * bgB) < 128;
+
+      if (showBorder) {
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(0, 0, width, height);
+        const pad = Math.round(width * 0.055);
+        const bottomExtra = Math.round(height * 0.115);
+        const boxX = pad;
+        const boxY = pad;
+        const boxW = width - pad * 2;
+        const boxH = height - pad - bottomExtra;
+
+        // Subtle inner shadow border
+        ctx.save();
+        drawRoundedRect(ctx, boxX, boxY, boxW, boxH, Math.round(width * 0.032));
+        ctx.clip();
+        drawCoverImageWithFilter(ctx, img, slot, boxX, boxY, boxW, boxH, opts.zoomBoost || 1);
+        ctx.restore();
+
+        // Border hairline
+        ctx.strokeStyle = isDarkBg ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.08)';
+        ctx.lineWidth = 2;
+        drawRoundedRect(ctx, boxX, boxY, boxW, boxH, Math.round(width * 0.032));
+        ctx.stroke();
+
+        // NBS Studio Logo Footer (replaces caption text)
+        const logoImg = opts.logoImg || cachedNbsLogoImg;
+        const footerCenterY = boxY + boxH + bottomExtra * 0.5;
+        if (logoImg && (logoImg.naturalWidth || logoImg.width) && (logoImg.naturalHeight || logoImg.height)) {
+          const lw = logoImg.naturalWidth || logoImg.width;
+          const lh = logoImg.naturalHeight || logoImg.height;
+          const maxLogoH = Math.round(bottomExtra * 0.68);
+          const maxLogoW = Math.round(boxW * 0.52);
+          let drawH = maxLogoH;
+          let drawW = Math.round(drawH * (lw / lh));
+          if (drawW > maxLogoW) {
+            drawW = maxLogoW;
+            drawH = Math.round(drawW * (lh / lw));
+          }
+          const lx = Math.round((width - drawW) / 2);
+          const ly = Math.round(footerCenterY - drawH / 2);
+          if (isDarkBg) {
+            const pillPadX = Math.max(8, Math.round(width * 0.025));
+            const pillPadY = Math.max(4, Math.round(bottomExtra * 0.09));
+            ctx.save();
+            ctx.fillStyle = '#FFFFFF';
+            drawRoundedRect(ctx, lx - pillPadX, ly - pillPadY, drawW + pillPadX * 2, drawH + pillPadY * 2, Math.round(drawH * 0.35));
+            ctx.fill();
+            ctx.restore();
+          }
+          ctx.drawImage(logoImg, lx, ly, drawW, drawH);
+        } else {
+          ctx.fillStyle = isDarkBg ? '#FAFAFA' : '#1F1B18';
+          ctx.font = `700 ${Math.max(12, Math.round(width * 0.042))}px "Playfair Display", Georgia, serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('NBS STUDIO', width / 2, footerCenterY);
+        }
+      } else {
+        drawCoverImageWithFilter(ctx, img, slot, 0, 0, width, height, opts.zoomBoost || 1);
+      }
+
+      return c;
+    }
+
+    function drawCoverImageWithFilter(ctx, img, slot, x, y, w, h, zoomBoost = 1) {
+      const imgRatio = img.width / img.height;
+      const boxRatio = w / h;
+      let dw, dh;
+      if (imgRatio > boxRatio) {
+        dh = h * zoomBoost;
+        dw = dh * imgRatio;
+      } else {
+        dw = w * zoomBoost;
+        dh = dw / imgRatio;
+      }
+      const dx = (w - dw) / 2;
+      const dy = (h - dh) / 2;
+
+      const filterId = (slot && slot.filter) || 'none';
+      const hasAdj = ((slot?.bright ?? 100) !== 100) || ((slot?.contrast ?? 100) !== 100) || ((slot?.sat ?? 100) !== 100) || ((slot?.warm ?? 0) !== 0);
+
+      if (filterId === 'none' && !hasAdj) {
+        ctx.drawImage(img, x + dx, y + dy, dw, dh);
+      } else {
+        const off = document.createElement('canvas');
+        off.width = Math.max(1, Math.round(w));
+        off.height = Math.max(1, Math.round(h));
+        const octx = off.getContext('2d');
+        octx.drawImage(img, dx, dy, dw, dh);
+        const imgData = octx.getImageData(0, 0, off.width, off.height);
+        applyPixelFilter(imgData.data, filterId, slot);
+        octx.putImageData(imgData, 0, 0);
+        ctx.drawImage(off, x, y);
+      }
+    }
+
+    function syncGifStudioThrottled() {
+      if (gifState.syncTimer) clearTimeout(gifState.syncTimer);
+      gifState.syncTimer = setTimeout(() => {
+        syncGifStudio();
+      }, 120);
+    }
+
+    async function syncGifStudio() {
+      const slots = getGifSourceSlots();
+      const miniCount = document.getElementById('miniGifCount');
+      if (miniCount) miniCount.textContent = `${slots.length} foto`;
+
+      const ratioCfg = GIF_RATIOS[gifState.ratio] || GIF_RATIOS['4:5'];
+      const previewCanvas = document.getElementById('gifPreviewCanvas');
+      if (previewCanvas && (previewCanvas.width !== ratioCfg.w || previewCanvas.height !== ratioCfg.h)) {
+        previewCanvas.width = ratioCfg.w;
+        previewCanvas.height = ratioCfg.h;
+      }
+
+      if (!slots.length) {
+        gifState.cachedFrames = [];
+        renderGifThumbStrip();
+        updateGifCounterUi();
+        drawGifEmptyState();
+        return;
+      }
+
+      // Ensure NBS Studio logo is ready before rendering frame footer
+      const [logoImg, loadedImgs] = await Promise.all([
+        getNbsLogoImg(),
+        Promise.all(slots.map(s => loadImg(s.src)))
+      ]);
+      const nextFrames = [];
+      for (let i = 0; i < slots.length; i++) {
+        const slot = slots[i];
+        const img = loadedImgs[i];
+        if (!img) continue;
+        const key = buildGifSlotKey(slot);
+        const existing = gifState.cachedFrames[i];
+        if (existing && existing.key === key && existing.canvas) {
+          nextFrames.push(existing);
+        } else {
+          const fc = renderSingleGifFrameCanvas(img, slot, ratioCfg.w, ratioCfg.h, { logoImg });
+          nextFrames.push({ key, src: slot.src, slot, canvas: fc });
+        }
+      }
+      gifState.cachedFrames = nextFrames;
+
+      if (gifState.currentIndex >= nextFrames.length) {
+        gifState.currentIndex = 0;
+        gifState.prevIndex = 0;
+      }
+
+      renderGifThumbStrip();
+      updateGifCounterUi();
+      renderGifFrameNow();
+
+      if (editorState.sessionCode && gifState.activePage) {
+        startGifLoop();
+      }
+    }
+
+    function renderGifThumbStrip() {
+      const strip = document.getElementById('gifThumbStrip');
+      if (!strip) return;
+      if (!gifState.cachedFrames.length) {
+        strip.innerHTML = `<div class="col-span-4 py-4 text-center text-[11px] text-theme-muted border border-dashed border-theme rounded-xl">Belum ada foto di frame. Klik foto dari folder kiri.</div>`;
+        return;
+      }
+      strip.innerHTML = gifState.cachedFrames.map((fr, idx) => `
+        <button type="button" onclick="jumpToGifFrame(${idx})" class="gif-thumb-btn ${idx === gifState.currentIndex ? 'active' : ''} aspect-[4/5] bg-theme-surface-2 focus:outline-none">
+          <img src="${fr.src}" alt="Frame ${idx + 1}" class="w-full h-full object-cover" />
+          <span class="absolute bottom-1 right-1 text-[9px] font-bold px-1.5 py-0.5 rounded bg-black/65 text-white">${idx + 1}</span>
+        </button>
+      `).join('');
+    }
+
+    function updateGifCounterUi() {
+      const total = gifState.cachedFrames.length;
+      const cur = total ? (gifState.currentIndex + 1) : 0;
+      const ctr = document.getElementById('gifFrameCounter');
+      if (ctr) ctr.textContent = `${cur} / ${total}`;
+
+      const strip = document.getElementById('gifThumbStrip');
+      if (strip) {
+        const btns = strip.querySelectorAll('.gif-thumb-btn');
+        btns.forEach((b, i) => b.classList.toggle('active', i === gifState.currentIndex));
+      }
+
+      const playLabel = document.getElementById('gifPlayPauseLabel');
+      const playBtn = document.getElementById('gifPlayPauseBtn');
+      const dot1 = document.getElementById('gifStatusDot');
+      const dot2 = document.getElementById('miniGifDot');
+      if (playLabel) playLabel.textContent = gifState.playing ? 'Jeda' : 'Putar';
+      if (playBtn) {
+        const icon = playBtn.querySelector('i');
+        if (icon) {
+          icon.setAttribute('data-lucide', gifState.playing ? 'pause' : 'play');
+          if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
+      }
+      if (dot1) dot1.classList.toggle('paused', !gifState.playing);
+      if (dot2) dot2.classList.toggle('paused', !gifState.playing);
+    }
+
+    function drawGifEmptyState() {
+      const canvas = document.getElementById('gifPreviewCanvas');
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#18181B';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#A1A1AA';
+        ctx.font = '600 16px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('Pilih foto untuk frame', canvas.width / 2, canvas.height / 2 - 10);
+        ctx.font = '400 12px Inter, sans-serif';
+        ctx.fillText('GIF akan otomatis terputar', canvas.width / 2, canvas.height / 2 + 14);
+      }
+      const mini = document.getElementById('miniGifCanvas');
+      if (mini) {
+        const mctx = mini.getContext('2d');
+        mctx.fillStyle = '#18181B';
+        mctx.fillRect(0, 0, mini.width, mini.height);
+      }
+    }
+
+    function renderGifFrameNow(alpha = 1, zoomFactor = 1) {
+      const frames = gifState.cachedFrames;
+      if (!frames.length) {
+        drawGifEmptyState();
+        return;
+      }
+      const curFrame = frames[gifState.currentIndex % frames.length];
+      const prevFrame = frames[gifState.prevIndex % frames.length] || curFrame;
+
+      const canvas = document.getElementById('gifPreviewCanvas');
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (gifState.transition === 'fade' && alpha < 1 && prevFrame !== curFrame) {
+          ctx.globalAlpha = 1;
+          ctx.drawImage(prevFrame.canvas, 0, 0, canvas.width, canvas.height);
+          ctx.globalAlpha = alpha;
+          ctx.drawImage(curFrame.canvas, 0, 0, canvas.width, canvas.height);
+          ctx.globalAlpha = 1;
+        } else if (gifState.transition === 'zoom' && zoomFactor > 1) {
+          ctx.save();
+          ctx.translate(canvas.width / 2, canvas.height / 2);
+          ctx.scale(zoomFactor, zoomFactor);
+          ctx.drawImage(curFrame.canvas, -canvas.width / 2, -canvas.height / 2, canvas.width, canvas.height);
+          ctx.restore();
+        } else {
+          ctx.drawImage(curFrame.canvas, 0, 0, canvas.width, canvas.height);
+        }
+      }
+
+      // Mirror cleanly to mini preview canvas
+      const mini = document.getElementById('miniGifCanvas');
+      if (mini && curFrame && curFrame.canvas) {
+        const mctx = mini.getContext('2d');
+        mctx.clearRect(0, 0, mini.width, mini.height);
+        const srcC = curFrame.canvas;
+        const sr = srcC.width / srcC.height;
+        const mr = mini.width / mini.height;
+        let dw, dh;
+        if (sr > mr) {
+          dh = mini.height;
+          dw = dh * sr;
+        } else {
+          dw = mini.width;
+          dh = dw / sr;
+        }
+        mctx.drawImage(srcC, (mini.width - dw) / 2, (mini.height - dh) / 2, dw, dh);
+      }
+    }
+
+    function advanceGifIndex() {
+      const len = gifState.cachedFrames.length;
+      if (len <= 1) return;
+      gifState.prevIndex = gifState.currentIndex;
+      if (gifState.boomerang) {
+        let next = gifState.currentIndex + gifState.direction;
+        if (next >= len) {
+          gifState.direction = -1;
+          next = len - 2;
+        } else if (next < 0) {
+          gifState.direction = 1;
+          next = 1;
+        }
+        gifState.currentIndex = Math.max(0, Math.min(len - 1, next));
+      } else {
+        gifState.currentIndex = (gifState.currentIndex + 1) % len;
+      }
+      gifState.transitionStart = performance.now();
+      updateGifCounterUi();
+    }
+
+    function gifAnimationTick(now) {
+      if (!gifState.activePage || !editorState.sessionCode) {
+        gifState.rafId = null;
+        return;
+      }
+      if (gifState.playing && gifState.cachedFrames.length > 1) {
+        if (!gifState.lastSwitchTime) gifState.lastSwitchTime = now;
+        const elapsed = now - gifState.lastSwitchTime;
+        if (elapsed >= gifState.speedMs) {
+          gifState.lastSwitchTime = now;
+          advanceGifIndex();
+        }
+        const transDur = Math.min(240, gifState.speedMs * 0.55);
+        const t = Math.min(1, (now - gifState.transitionStart) / Math.max(1, transDur));
+        const zoomF = gifState.transition === 'zoom' ? (1 + (1 - t) * 0.06) : 1;
+        renderGifFrameNow(t, zoomF);
+      }
+      gifState.rafId = requestAnimationFrame(gifAnimationTick);
+    }
+
+    function startGifLoop() {
+      if (gifState.rafId) return;
+      gifState.lastSwitchTime = performance.now();
+      gifState.transitionStart = performance.now();
+      gifState.rafId = requestAnimationFrame(gifAnimationTick);
+    }
+
+    function stopGifLoop() {
+      if (gifState.rafId) {
+        cancelAnimationFrame(gifState.rafId);
+        gifState.rafId = null;
+      }
+    }
+
+    function pauseGifLoopSilently() {
+      gifState.activePage = false;
+      stopGifLoop();
+    }
+
+    function resumeGifLoopIfPlaying() {
+      gifState.activePage = true;
+      if (editorState.sessionCode && gifState.cachedFrames.length) {
+        startGifLoop();
+      }
+    }
+
+    function toggleGifPlayback() {
+      gifState.playing = !gifState.playing;
+      gifState.lastSwitchTime = performance.now();
+      updateGifCounterUi();
+      if (gifState.playing) startGifLoop();
+    }
+
+    function stepGifFrame(delta) {
+      const len = gifState.cachedFrames.length;
+      if (!len) return;
+      gifState.prevIndex = gifState.currentIndex;
+      gifState.currentIndex = (gifState.currentIndex + delta + len) % len;
+      gifState.lastSwitchTime = performance.now();
+      gifState.transitionStart = performance.now();
+      updateGifCounterUi();
+      renderGifFrameNow(1, 1);
+    }
+
+    function jumpToGifFrame(idx) {
+      if (idx < 0 || idx >= gifState.cachedFrames.length) return;
+      gifState.prevIndex = gifState.currentIndex;
+      gifState.currentIndex = idx;
+      gifState.lastSwitchTime = performance.now();
+      gifState.transitionStart = performance.now();
+      updateGifCounterUi();
+      renderGifFrameNow(1, 1);
+    }
+
+    function setGifSpeed(ms) {
+      gifState.speedMs = Math.max(150, Math.min(1500, Math.round(ms)));
+      const lbl = document.getElementById('gifSpeedVal');
+      if (lbl) lbl.textContent = `${gifState.speedMs} ms`;
+      const slider = document.getElementById('gifSpeedSlider');
+      if (slider && Number(slider.value) !== gifState.speedMs) slider.value = gifState.speedMs;
+      document.querySelectorAll('[data-gif-speed]').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.gifSpeed) === gifState.speedMs);
+      });
+    }
+
+    function setGifTransition(mode) {
+      gifState.transition = mode;
+      document.querySelectorAll('[data-gif-trans]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.gifTrans === mode);
+      });
+      renderGifFrameNow(1, 1);
+    }
+
+    function setGifRatio(ratio) {
+      gifState.ratio = ratio;
+      document.querySelectorAll('[data-gif-ratio]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.gifRatio === ratio);
+      });
+      gifState.cachedFrames = [];
+      syncGifStudio();
+    }
+
+    function toggleGifBoomerang(checked) {
+      gifState.boomerang = !!checked;
+      gifState.direction = 1;
+    }
+
+    function toggleGifBorder(checked) {
+      gifState.showBorder = !!checked;
+      gifState.cachedFrames = [];
+      syncGifStudio();
+    }
+
+    // ---- Pure-JS Offline GIF89a Encoder (6x6x6 + 40 grayscale = 256 colors + LZW) ----
+    function buildGifPalette256() {
+      const palette = [];
+      // 216 RGB cube colors (6x6x6)
+      for (let r = 0; r < 6; r++) {
+        for (let g = 0; g < 6; g++) {
+          for (let b = 0; b < 6; b++) {
+            palette.push(Math.round(r * 51), Math.round(g * 51), Math.round(b * 51));
+          }
+        }
+      }
+      // 40 smooth grayscale tones for cleaner skin/shadow gradients
+      for (let i = 0; i < 40; i++) {
+        const v = Math.round((i / 39) * 255);
+        palette.push(v, v, v);
+      }
+      return new Uint8Array(palette);
+    }
+
+    function quantizeImageToPalette(rgba, w, h) {
+      const out = new Uint8Array(w * h);
+      // Fast nearest-match with slight ordered Bayer 2x2 dithering
+      const bayer = [0, 2, 3, 1];
+      for (let y = 0; y < h; y++) {
+        const rowOff = y * w;
+        const by = (y & 1) << 1;
+        for (let x = 0; x < w; x++) {
+          const i = rowOff + x;
+          const p = i * 4;
+          const dither = (bayer[by | (x & 1)] - 1.5) * 14;
+          let r = rgba[p] + dither;
+          let g = rgba[p + 1] + dither;
+          let b = rgba[p + 2] + dither;
+          r = r < 0 ? 0 : (r > 255 ? 255 : r);
+          g = g < 0 ? 0 : (g > 255 ? 255 : g);
+          b = b < 0 ? 0 : (b > 255 ? 255 : b);
+
+          // Check saturation — if near gray, map into 40-step grayscale ramp (216..255)
+          const maxC = Math.max(r, g, b);
+          const minC = Math.min(r, g, b);
+          if (maxC - minC < 18) {
+            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+            out[i] = 216 + Math.round((lum / 255) * 39);
+          } else {
+            const ri = Math.round(r / 51);
+            const gi = Math.round(g / 51);
+            const bi = Math.round(b / 51);
+            out[i] = ri * 36 + gi * 6 + bi;
+          }
+        }
+      }
+      return out;
+    }
+
+    function lzwEncodeGif(indices, minCodeSize = 8) {
+      const clearCode = 1 << minCodeSize;
+      const eoiCode = clearCode + 1;
+      const bytes = [];
+      let bitBuf = 0;
+      let bitCnt = 0;
+      let codeSize = minCodeSize + 1;
+      let nextCode = eoiCode + 1;
+
+      function emit(code) {
+        bitBuf |= (code << bitCnt);
+        bitCnt += codeSize;
+        while (bitCnt >= 8) {
+          bytes.push(bitBuf & 0xff);
+          bitBuf >>= 8;
+          bitCnt -= 8;
+        }
+      }
+
+      let dict = new Map();
+      function resetDict() {
+        dict = new Map();
+        codeSize = minCodeSize + 1;
+        nextCode = eoiCode + 1;
+      }
+
+      emit(clearCode);
+      if (indices.length > 0) {
+        let prefix = indices[0];
+        for (let i = 1; i < indices.length; i++) {
+          const k = indices[i];
+          const key = (prefix << 8) | k;
+          const found = dict.get(key);
+          if (found !== undefined) {
+            prefix = found;
+          } else {
+            emit(prefix);
+            if (nextCode < 4096) {
+              dict.set(key, nextCode++);
+              if (nextCode > (1 << codeSize) && codeSize < 12) {
+                codeSize++;
+              }
+            } else {
+              emit(clearCode);
+              resetDict();
+            }
+            prefix = k;
+          }
+        }
+        emit(prefix);
+      }
+      emit(eoiCode);
+      if (bitCnt > 0) {
+        bytes.push(bitBuf & 0xff);
+      }
+      return new Uint8Array(bytes);
+    }
+
+    function encodeFramesToGifBlob(frameCanvases, width, height, delayCs) {
+      const palette = buildGifPalette256();
+      const out = [];
+      const pushBytes = (arr) => { for (let i = 0; i < arr.length; i++) out.push(arr[i]); };
+      const pushStr = (s) => { for (let i = 0; i < s.length; i++) out.push(s.charCodeAt(i)); };
+      const pushU16 = (v) => { out.push(v & 0xff, (v >> 8) & 0xff); };
+
+      // Header: GIF89a
+      pushStr('GIF89a');
+      // Logical Screen Descriptor
+      pushU16(width);
+      pushU16(height);
+      out.push(0xF7); // Global color table flag (1) + color res (7) + sort (0) + size (7 => 256 colors)
+      out.push(0x00); // Background color index
+      out.push(0x00); // Pixel aspect ratio
+      // Global Color Table
+      pushBytes(palette);
+
+      // NETSCAPE2.0 Application Extension (infinite loop)
+      out.push(0x21, 0xFF, 0x0B);
+      pushStr('NETSCAPE2.0');
+      out.push(0x03, 0x01);
+      pushU16(0); // 0 = loop forever
+      out.push(0x00);
+
+      for (let f = 0; f < frameCanvases.length; f++) {
+        const fc = frameCanvases[f];
+        const fctx = fc.getContext('2d');
+        const rgba = fctx.getImageData(0, 0, width, height).data;
+        const idxData = quantizeImageToPalette(rgba, width, height);
+        const lzw = lzwEncodeGif(idxData, 8);
+
+        // Graphic Control Extension
+        out.push(0x21, 0xF9, 0x04);
+        out.push(0x04); // disposal = do not dispose
+        pushU16(Math.max(2, Math.round(delayCs))); // delay in 1/100s
+        out.push(0x00); // transparent color index
+        out.push(0x00);
+
+        // Image Descriptor
+        out.push(0x2C);
+        pushU16(0); // left
+        pushU16(0); // top
+        pushU16(width);
+        pushU16(height);
+        out.push(0x00); // no local color table
+
+        // Image Data
+        out.push(0x08); // LZW minimum code size
+        let offset = 0;
+        while (offset < lzw.length) {
+          const chunkLen = Math.min(255, lzw.length - offset);
+          out.push(chunkLen);
+          for (let j = 0; j < chunkLen; j++) {
+            out.push(lzw[offset + j]);
+          }
+          offset += chunkLen;
+        }
+        out.push(0x00); // Block terminator
+      }
+
+      // GIF Trailer
+      out.push(0x3B);
+      return new Blob([new Uint8Array(out)], { type: 'image/gif' });
+    }
+
+    async function downloadFrameGif() {
+      if (gifState.exporting) return;
+      const slots = getGifSourceSlots();
+      if (!slots.length) {
+        showToast('Pilih minimal 1 foto ke dalam frame terlebih dahulu!', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('gifDownloadBtn');
+      const progWrap = document.getElementById('gifExportProgressWrap');
+      const progBar = document.getElementById('gifExportBar');
+      const progPct = document.getElementById('gifExportPct');
+      const progStatus = document.getElementById('gifExportStatus');
+
+      gifState.exporting = true;
+      if (btn) btn.disabled = true;
+      if (progWrap) progWrap.classList.remove('hidden');
+
+      const setProg = (pct, text) => {
+        if (progBar) progBar.style.width = `${pct}%`;
+        if (progPct) progPct.textContent = `${pct}%`;
+        if (progStatus && text) progStatus.textContent = text;
+      };
+
+      try {
+        setProg(10, 'Menyiapkan foto dari frame...');
+        const ratioCfg = GIF_RATIOS[gifState.ratio] || GIF_RATIOS['4:5'];
+        const ew = ratioCfg.ew;
+        const eh = ratioCfg.eh;
+        const [logoImg, imgs] = await Promise.all([
+          getNbsLogoImg(),
+          Promise.all(slots.map(s => loadImg(s.src)))
+        ]);
+        const baseFrames = [];
+        for (let i = 0; i < slots.length; i++) {
+          if (!imgs[i]) continue;
+          baseFrames.push(renderSingleGifFrameCanvas(imgs[i], slots[i], ew, eh, { logoImg }));
+        }
+
+        if (!baseFrames.length) throw new Error('Foto tidak dapat dimuat');
+
+        // Build final sequence (respect boomerang & fade transition!)
+        let seqCanvases = [...baseFrames];
+        if (gifState.boomerang && baseFrames.length > 2) {
+          for (let i = baseFrames.length - 2; i >= 1; i--) {
+            seqCanvases.push(baseFrames[i]);
+          }
+        }
+
+        const finalFrames = [];
+        const delayCs = Math.max(5, Math.round(gifState.speedMs / 10));
+
+        if (gifState.transition === 'fade' && seqCanvases.length > 1) {
+          const stepDelayCs = Math.max(4, Math.round(delayCs / 3));
+          for (let i = 0; i < seqCanvases.length; i++) {
+            const cur = seqCanvases[i];
+            const next = seqCanvases[(i + 1) % seqCanvases.length];
+            finalFrames.push({ canvas: cur, delay: delayCs });
+            // Crossfade frame
+            const blend = document.createElement('canvas');
+            blend.width = ew;
+            blend.height = eh;
+            const bctx = blend.getContext('2d');
+            bctx.drawImage(cur, 0, 0);
+            bctx.globalAlpha = 0.5;
+            bctx.drawImage(next, 0, 0);
+            bctx.globalAlpha = 1;
+            finalFrames.push({ canvas: blend, delay: stepDelayCs });
+          }
+        } else {
+          seqCanvases.forEach(c => finalFrames.push({ canvas: c, delay: delayCs }));
+        }
+
+        setProg(45, 'Mengompres animasi GIF...');
+        await new Promise(r => setTimeout(r, 30));
+
+        // Encode using custom per-frame delay aware encoder
+        const palette = buildGifPalette256();
+        const out = [];
+        const pushBytes = (arr) => { for (let i = 0; i < arr.length; i++) out.push(arr[i]); };
+        const pushStr = (s) => { for (let i = 0; i < s.length; i++) out.push(s.charCodeAt(i)); };
+        const pushU16 = (v) => { out.push(v & 0xff, (v >> 8) & 0xff); };
+
+        pushStr('GIF89a');
+        pushU16(ew);
+        pushU16(eh);
+        out.push(0xF7, 0x00, 0x00);
+        pushBytes(palette);
+        out.push(0x21, 0xFF, 0x0B);
+        pushStr('NETSCAPE2.0');
+        out.push(0x03, 0x01);
+        pushU16(0);
+        out.push(0x00);
+
+        for (let f = 0; f < finalFrames.length; f++) {
+          const item = finalFrames[f];
+          const rgba = item.canvas.getContext('2d').getImageData(0, 0, ew, eh).data;
+          const idxData = quantizeImageToPalette(rgba, ew, eh);
+          const lzw = lzwEncodeGif(idxData, 8);
+
+          out.push(0x21, 0xF9, 0x04, 0x04);
+          pushU16(Math.max(4, item.delay));
+          out.push(0x00, 0x00);
+          out.push(0x2C);
+          pushU16(0); pushU16(0);
+          pushU16(ew); pushU16(eh);
+          out.push(0x00, 0x08);
+          let offset = 0;
+          while (offset < lzw.length) {
+            const chunkLen = Math.min(255, lzw.length - offset);
+            out.push(chunkLen);
+            for (let j = 0; j < chunkLen; j++) out.push(lzw[offset + j]);
+            offset += chunkLen;
+          }
+          out.push(0x00);
+
+          const pct = Math.round(45 + ((f + 1) / finalFrames.length) * 50);
+          setProg(pct, `Menyusun frame ${f + 1} / ${finalFrames.length}...`);
+          await new Promise(r => setTimeout(r, 10));
+        }
+        out.push(0x3B);
+
+        const blob = new Blob([new Uint8Array(out)], { type: 'image/gif' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `NBS-Studio-${editorState.sessionCode || 'Frame'}-GIF.gif`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+        setProg(100, 'GIF berhasil diunduh!');
+        showToast('✨ GIF foto ganti-ganti berhasil diunduh!', 'success');
+      } catch (err) {
+        console.error('GIF export error:', err);
+        showToast('Gagal membuat GIF. Coba kurangi ukuran atau coba lagi.', 'error');
+      } finally {
+        gifState.exporting = false;
+        if (btn) btn.disabled = false;
+        setTimeout(() => {
+          if (progWrap) progWrap.classList.add('hidden');
+        }, 1800);
+      }
+    }
+
+    // ==================== WEBSITE HARDENING & RESILIENCE ====================
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[ch]));
+    }
+
+    function safeLucideIcons() {
+      try {
+        if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') {
+          lucide.createIcons();
+        }
+      } catch (e) {
+        console.warn('Lucide icon render skipped:', e);
+      }
+    }
+
+    // Wrap global runtime errors so UI never freezes unexpectedly
+    window.addEventListener('error', (ev) => {
+      console.warn('NBS Studio caught error:', ev?.message || ev);
+    });
+    window.addEventListener('unhandledrejection', (ev) => {
+      console.warn('NBS Studio caught unhandled rejection:', ev?.reason || ev);
+    });
+
+    // Offline / Online feedback (editor & GIF export stay 100% functional offline)
+    window.addEventListener('offline', () => {
+      if (typeof showToast === 'function') {
+        showToast('Mode offline aktif — edit foto & ekspor GIF tetap berjalan normal di perangkatmu.', 'info');
+      }
+    });
+    window.addEventListener('online', () => {
+      if (typeof showToast === 'function') {
+        showToast('Koneksi internet kembali aktif.', 'success');
+      }
+      if (!isMediaUploading && typeof getCloudBaseUrl === 'function' && getCloudBaseUrl()) {
+        pullPublicStateFromCloud(false);
+      }
+    });
+
+    // Keyboard shortcuts for smoother UX (Escape closes booking modal)
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape') {
+        const modal = document.getElementById('bookingModal');
+        if (modal && !modal.classList.contains('hidden') && typeof closeBookingModal === 'function') {
+          closeBookingModal();
+        }
+      }
+      if (ev.code === 'Space' && !['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(document.activeElement?.tagName || '')) {
+        const gifTab = document.getElementById('etab-gif');
+        if (gifTab && !gifTab.classList.contains('hidden') && typeof toggleGifPlayback === 'function') {
+          ev.preventDefault();
+          toggleGifPlayback();
+        }
+      }
+    });
+
+    // Ensure footer stays anchored & images never fail harshly with broken icons
+    document.addEventListener('DOMContentLoaded', () => {
+      safeLucideIcons();
+      // Guard canvas readback operations against transient decode failures
+      if (typeof renderSingleGifFrameCanvas === 'function') {
+        const origDraw = drawCoverImageWithFilter;
+        window.drawCoverImageWithFilter = function(ctx, img, slot, x, y, w, h, zoomBoost = 1) {
+          try {
+            return origDraw(ctx, img, slot, x, y, w, h, zoomBoost);
+          } catch (err) {
+            console.warn('Fallback image draw used:', err);
+            try { ctx.drawImage(img, x, y, w, h); } catch (_) {}
+          }
+        };
+      }
+    });
+
   </script>
 </body>
 </html>
