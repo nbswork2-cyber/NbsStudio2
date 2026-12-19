@@ -126,7 +126,15 @@
 
     #editorCanvas {
       max-width: 100%;
-      max-height: 68vh;
+      max-height: 38vh;
+    }
+    @media (min-width: 1024px) {
+      #editorCanvas {
+        max-height: 66vh;
+      }
+    }
+    #editorCanvas {
+      max-width: 100%;
       width: auto;
       height: auto;
       border-radius: 0.75rem;
@@ -705,28 +713,34 @@
           </div>
         </div>
 
-        <!-- 3-Column Studio Layout -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <!-- Left: Customer Photo Folder -->
-          <div class="lg:col-span-3 card-elevated p-4 space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <h3 class="font-semibold text-sm flex items-center gap-1.5">
-                <i data-lucide="images" class="w-4 h-4 text-theme-accent"></i>
-                <span>Folder Foto Anda</span>
-              </h3>
-              <span id="folderPhotoCount" class="text-xs text-theme-muted">0 foto</span>
+        <!-- Top: Customer Photo Gallery Strip (Always at the top so photo swaps are immediately visible) -->
+        <div class="card-elevated p-3.5 sm:p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <i data-lucide="images" class="w-4 h-4 text-theme-accent"></i>
+              <h3 class="font-semibold text-sm">Galeri Folder Foto Anda</h3>
+              <span id="folderPhotoCount" class="text-[11px] px-2 py-0.5 rounded-full bg-theme-accent-soft font-semibold">0 foto</span>
             </div>
-            <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-theme-surface-2">
-              <button type="button" id="folderFilterAllBtn" onclick="setFolderFilterMode('all')" class="py-1.5 rounded-lg text-[11px] font-semibold bg-theme-surface shadow-sm">Semua Foto</button>
-              <button type="button" id="folderFilterBestBtn" onclick="setFolderFilterMode('best')" class="py-1.5 rounded-lg text-[11px] font-semibold text-theme-muted">★ Foto Terbaik</button>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center gap-1 p-1 rounded-xl bg-theme-surface-2">
+                <button type="button" id="folderFilterAllBtn" onclick="setFolderFilterMode('all')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-theme-surface shadow-sm">Semua Foto</button>
+                <button type="button" id="folderFilterBestBtn" onclick="setFolderFilterMode('best')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-theme-muted">★ Terbaik</button>
+              </div>
+              <button type="button" onclick="openPhotoGallery(0)" class="px-3 py-1.5 rounded-xl border border-[var(--accent)]/40 bg-theme-accent-soft text-[11px] font-semibold flex items-center gap-1.5 hover:opacity-90">
+                <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+                <span>Lihat Satu-Satu</span>
+              </button>
             </div>
-            <p class="text-[11px] text-theme-muted">Foto dengan hasil tajam &amp; pencahayaan bagus ditandai ★ Terbaik. Klik foto untuk masuk ke slot aktif.</p>
-            <div id="customerPhotoGrid" class="grid grid-cols-2 gap-2 max-h-[54vh] overflow-y-auto pr-1"></div>
           </div>
+          <p class="text-[11px] text-theme-muted">Klik foto di galeri atas untuk langsung mengganti foto di slot aktif (perubahan langsung terlihat di kanvas bawah), atau tekan ikon <strong class="text-theme-accent">mata</strong> untuk preview besar.</p>
+          <div id="customerPhotoGrid" class="flex items-stretch gap-2.5 overflow-x-auto pb-1.5 snap-x snap-mandatory"></div>
+        </div>
 
-          <!-- Center: Live Interactive Canvas -->
-          <div class="lg:col-span-5 flex flex-col items-center space-y-3">
-            <div class="card-elevated canvas-stage p-4 sm:p-5 w-full flex flex-col items-center justify-center bg-theme-surface-2/60 relative overflow-hidden">
+        <!-- 2-Column Studio Workspace: Live Sticky Canvas + Tools Panel -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <!-- Left/Center: Live Interactive Canvas (Sticky so edits are always visible) -->
+          <div class="order-1 lg:col-span-6 lg:sticky lg:top-20 lg:self-start flex flex-col items-center space-y-3">
+            <div class="sticky top-16 z-20 lg:static card-elevated canvas-stage p-2.5 sm:p-4 lg:p-5 w-full flex flex-col items-center justify-center bg-theme-surface/95 lg:bg-theme-surface-2/60 backdrop-blur-md relative overflow-hidden">
               <canvas id="editorCanvas" width="900" height="1350"></canvas>
               <div class="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs text-theme-muted">
                 <span>Slot Aktif: <strong id="activeSlotLabel" class="text-theme-accent">Slot 1</strong></span>
@@ -800,7 +814,7 @@
           </div>
 
           <!-- Right: Tools Panel -->
-          <div class="lg:col-span-4 card-elevated p-4 space-y-4">
+          <div class="order-2 lg:col-span-6 card-elevated p-4 space-y-4">
             <!-- Tool Tabs -->
             <div class="grid grid-cols-5 gap-1 p-1 rounded-xl bg-theme-surface-2">
               <button type="button" data-etab="frame" onclick="switchEditorTab('frame')" class="etab-btn py-2 rounded-lg text-[11px] sm:text-xs font-semibold bg-theme-surface shadow-sm">Frame</button>
@@ -1365,14 +1379,30 @@
               </div>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-theme-muted mb-1">Judul Utama Beranda</label>
-              <input type="text" id="adminHeroTitle" required class="input-field text-xs" />
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <label class="block text-xs font-semibold text-theme-muted">Judul Utama Beranda</label>
+                <button type="button" onclick="clearHeroTextField('title')" class="text-[11px] font-semibold text-red-600 hover:underline flex items-center gap-1">
+                  <i data-lucide="trash-2" class="w-3 h-3"></i>
+                  <span>Hapus Judul</span>
+                </button>
+              </div>
+              <input type="text" id="adminHeroTitle" placeholder="Kosongkan jika ingin menghapus judul di beranda" class="input-field text-xs" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-theme-muted mb-1">Deskripsi Beranda</label>
-              <textarea id="adminHeroSubtitle" rows="3" required class="input-field text-xs"></textarea>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <label class="block text-xs font-semibold text-theme-muted">Deskripsi Beranda</label>
+                <button type="button" onclick="clearHeroTextField('subtitle')" class="text-[11px] font-semibold text-red-600 hover:underline flex items-center gap-1">
+                  <i data-lucide="trash-2" class="w-3 h-3"></i>
+                  <span>Hapus Deskripsi</span>
+                </button>
+              </div>
+              <textarea id="adminHeroSubtitle" rows="3" placeholder="Kosongkan jika ingin menghapus deskripsi di beranda" class="input-field text-xs"></textarea>
             </div>
-            <button type="submit" class="w-full bg-theme-accent py-2.5 rounded-xl text-xs font-semibold">Simpan Tampilan Tulisan</button>
+            <div class="flex flex-wrap gap-2">
+              <button type="submit" class="flex-1 bg-theme-accent py-2.5 rounded-xl text-xs font-semibold">Simpan Tampilan Tulisan</button>
+              <button type="button" onclick="clearHeroTextField('both')" class="px-3.5 py-2.5 rounded-xl border border-red-300 text-red-600 bg-red-50 hover:bg-red-100 text-xs font-semibold">Hapus Semua Teks</button>
+              <button type="button" onclick="resetHeroTextDefault()" class="px-3.5 py-2.5 rounded-xl border border-theme bg-theme-surface-2 hover:opacity-90 text-xs font-semibold">Default</button>
+            </div>
           </form>
 
           <form onsubmit="saveBankAccounts(event)" class="card-elevated p-6 space-y-4">
@@ -1472,6 +1502,48 @@
         <span>Kirim Bukti ke WhatsApp Sekarang</span>
       </a>
       <button type="button" onclick="closeBookingModal()" class="w-full py-2.5 rounded-xl border border-theme text-xs font-medium">Tutup</button>
+    </div>
+  </div>
+
+  <!-- Customer Photo Gallery Lightbox Modal -->
+  <div id="photoGalleryModal" class="hidden fixed inset-0 z-50 bg-black/92 backdrop-blur-md flex flex-col">
+    <!-- Top bar -->
+    <div class="flex items-center justify-between px-4 sm:px-6 py-3 text-white border-b border-white/10 shrink-0">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span id="galleryCounter" class="text-sm font-semibold">Foto 1 / 1</span>
+        <span id="galleryBestBadge" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-amber-500 text-white font-bold">★ Terbaik</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="downloadGalleryPhoto()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-medium flex items-center gap-1.5">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Unduh</span>
+        </button>
+        <button type="button" onclick="closePhotoGallery()" aria-label="Tutup galeri" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main photo viewport -->
+    <div id="gallerySwipeArea" class="flex-1 relative flex items-center justify-center overflow-hidden p-3 sm:p-6 select-none">
+      <button type="button" onclick="stepPhotoGallery(-1)" aria-label="Foto sebelumnya" class="absolute left-2 sm:left-5 z-10 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-black/55 hover:bg-black/80 border border-white/20 text-white flex items-center justify-center transition">
+        <i data-lucide="chevron-left" class="w-6 h-6"></i>
+      </button>
+      <img id="galleryMainImg" src="" alt="Preview Foto" class="max-w-full max-h-full object-contain rounded-xl shadow-2xl transition duration-200" />
+      <button type="button" onclick="stepPhotoGallery(1)" aria-label="Foto berikutnya" class="absolute right-2 sm:right-5 z-10 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-black/55 hover:bg-black/80 border border-white/20 text-white flex items-center justify-center transition">
+        <i data-lucide="chevron-right" class="w-6 h-6"></i>
+      </button>
+    </div>
+
+    <!-- Bottom action & thumbnail strip -->
+    <div class="border-t border-white/10 bg-black/60 px-4 py-3 space-y-2.5 shrink-0">
+      <div class="flex flex-wrap items-center justify-center gap-2">
+        <button type="button" onclick="useGalleryPhotoInActiveSlot()" class="px-5 py-2.5 rounded-xl bg-theme-accent text-white text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-lg">
+          <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+          <span id="galleryUseSlotLabel">Pakai Foto Ini di Slot Aktif</span>
+        </button>
+      </div>
+      <div id="galleryThumbStrip" class="flex items-center gap-2 overflow-x-auto pb-1 justify-start sm:justify-center"></div>
     </div>
   </div>
 
@@ -3410,20 +3482,26 @@
       }
       const visible = indexed.slice(0, folderRenderLimit);
       let htmlOut = visible.map(({ src, idx, q }) => `
-        <button type="button" onclick="assignPhotoToActiveSlot(${idx})" class="group relative rounded-xl overflow-hidden border ${q && q.isBest ? 'border-amber-400 ring-1 ring-amber-300/60' : 'border-theme'} aspect-[3/4] bg-theme-surface-2 focus:outline-none">
-          <img src="${src}" loading="lazy" alt="Foto ${idx + 1}" class="w-full h-full object-cover group-hover:scale-105 transition duration-200" />
-          ${q && q.isBest ? `<span class="absolute top-1 left-1 text-[9px] px-1.5 py-0.5 rounded-md bg-amber-500 text-white font-bold shadow-sm">★ Terbaik</span>` : ''}
-          <span class="absolute bottom-1 right-1 text-[10px] px-1.5 py-0.5 rounded bg-black/60 text-white">#${idx + 1}</span>
-        </button>
+        <div class="group relative shrink-0 snap-start w-20 sm:w-24 rounded-xl overflow-hidden border ${q && q.isBest ? 'border-amber-400 ring-1 ring-amber-300/60' : 'border-theme'} aspect-[3/4] bg-theme-surface-2">
+          <button type="button" onclick="assignPhotoToActiveSlot(${idx})" class="w-full h-full block focus:outline-none" title="Klik untuk masukkan ke slot aktif">
+            <img src="${src}" loading="lazy" alt="Foto ${idx + 1}" class="w-full h-full object-cover group-hover:scale-105 transition duration-200" />
+          </button>
+          <button type="button" onclick="event.stopPropagation(); openPhotoGallery(${idx})" aria-label="Lihat foto ${idx + 1} ukuran penuh" title="Lihat satu-satu (Galeri)" class="absolute top-1 right-1 w-7 h-7 rounded-full bg-black/65 hover:bg-black/85 text-white flex items-center justify-center shadow-sm backdrop-blur-sm transition">
+            <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+          </button>
+          ${q && q.isBest ? `<span class="pointer-events-none absolute top-1 left-1 text-[9px] px-1.5 py-0.5 rounded-md bg-amber-500 text-white font-bold shadow-sm">★ Terbaik</span>` : ''}
+          <span class="pointer-events-none absolute bottom-1 right-1 text-[10px] px-1.5 py-0.5 rounded bg-black/60 text-white">#${idx + 1}</span>
+        </div>
       `).join('');
       if (indexed.length > folderRenderLimit) {
         htmlOut += `
-          <button type="button" onclick="loadMoreFolderPhotos()" class="col-span-2 py-2.5 rounded-xl border border-theme bg-theme-surface-2 text-xs font-semibold hover:border-[var(--accent)]">
-            Muat Lebih Banyak (${indexed.length - folderRenderLimit} foto tersisa)
+          <button type="button" onclick="loadMoreFolderPhotos()" class="shrink-0 w-24 rounded-xl border border-dashed border-theme bg-theme-surface-2 text-[11px] font-semibold px-2 text-center hover:border-[var(--accent)]">
+            +${indexed.length - folderRenderLimit} foto lagi
           </button>
         `;
       }
       grid.innerHTML = htmlOut;
+      if (typeof safeLucideIcons === 'function') safeLucideIcons();
     }
 
     function assignPhotoToActiveSlot(photoIdx) {
@@ -5646,6 +5724,43 @@
       showToast('Tampilan tulisan & teks beranda berhasil disimpan!', 'success');
     }
 
+    async function clearHeroTextField(target) {
+      if (target === 'title' || target === 'both') {
+        state.heroTitle = '';
+        const el = document.getElementById('adminHeroTitle');
+        if (el) el.value = '';
+      }
+      if (target === 'subtitle' || target === 'both') {
+        state.heroSubtitle = '';
+        const el = document.getElementById('adminHeroSubtitle');
+        if (el) el.value = '';
+      }
+      saveState();
+      renderHome();
+      if (getCloudBaseUrl()) {
+        await pushPublicStateToCloud(false);
+      }
+      const msg = target === 'title'
+        ? 'Judul beranda langsung dihapus.'
+        : (target === 'subtitle' ? 'Deskripsi beranda langsung dihapus.' : 'Semua teks beranda langsung dihapus.');
+      showToast(msg, 'success');
+    }
+
+    async function resetHeroTextDefault() {
+      state.heroTitle = DEFAULT_HERO_TITLE;
+      state.heroSubtitle = DEFAULT_HERO_SUBTITLE;
+      const tEl = document.getElementById('adminHeroTitle');
+      const sEl = document.getElementById('adminHeroSubtitle');
+      if (tEl) tEl.value = DEFAULT_HERO_TITLE;
+      if (sEl) sEl.value = DEFAULT_HERO_SUBTITLE;
+      saveState();
+      renderHome();
+      if (getCloudBaseUrl()) {
+        await pushPublicStateToCloud(false);
+      }
+      showToast('Teks beranda dikembalikan ke default.', 'info');
+    }
+
     async function replaceShowcasePhoto(index, e) {
       const inputEl = e.target;
       const file = inputEl.files && inputEl.files[0];
@@ -6762,6 +6877,138 @@
             try { ctx.drawImage(img, x, y, w, h); } catch (_) {}
           }
         };
+      }
+    });
+
+
+    // ==================== CUSTOMER PHOTO GALLERY LIGHTBOX ====================
+    const galleryState = {
+      list: [], // array of { src, idx, isBest }
+      pos: 0,
+      touchStartX: 0
+    };
+
+    function getGalleryPhotoList() {
+      const booking = state.bookings.find(b => b.code === editorState.sessionCode);
+      if (!booking || !Array.isArray(booking.photos)) return [];
+      let indexed = booking.photos.map((src, idx) => ({
+        src,
+        idx,
+        q: photoQualityCache[src] || null
+      }));
+      if (folderFilterMode === 'best') {
+        const bestOnly = indexed.filter(it => it.q && it.q.isBest);
+        indexed = bestOnly.length
+          ? bestOnly.sort((a, b) => (b.q?.score || 0) - (a.q?.score || 0))
+          : [...indexed].sort((a, b) => (b.q?.score || 0) - (a.q?.score || 0));
+      }
+      return indexed;
+    }
+
+    function openPhotoGallery(photoIdx = 0) {
+      const list = getGalleryPhotoList();
+      if (!list.length) {
+        showToast('Belum ada foto di folder untuk ditampilkan.', 'info');
+        return;
+      }
+      galleryState.list = list;
+      const foundPos = list.findIndex(item => item.idx === photoIdx);
+      galleryState.pos = foundPos >= 0 ? foundPos : 0;
+
+      const modal = document.getElementById('photoGalleryModal');
+      if (modal) modal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      renderPhotoGalleryView();
+      if (typeof safeLucideIcons === 'function') safeLucideIcons();
+    }
+
+    function closePhotoGallery() {
+      const modal = document.getElementById('photoGalleryModal');
+      if (modal) modal.classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    function stepPhotoGallery(delta) {
+      const len = galleryState.list.length;
+      if (!len) return;
+      galleryState.pos = (galleryState.pos + delta + len) % len;
+      renderPhotoGalleryView();
+    }
+
+    function jumpPhotoGallery(pos) {
+      if (pos < 0 || pos >= galleryState.list.length) return;
+      galleryState.pos = pos;
+      renderPhotoGalleryView();
+    }
+
+    function renderPhotoGalleryView() {
+      const item = galleryState.list[galleryState.pos];
+      if (!item) return;
+      const img = document.getElementById('galleryMainImg');
+      if (img) img.src = item.src;
+      const ctr = document.getElementById('galleryCounter');
+      if (ctr) ctr.textContent = `Foto #${item.idx + 1} (${galleryState.pos + 1} / ${galleryState.list.length})`;
+      const badge = document.getElementById('galleryBestBadge');
+      if (badge) badge.classList.toggle('hidden', !(item.q && item.q.isBest));
+      const slotLbl = document.getElementById('galleryUseSlotLabel');
+      if (slotLbl) slotLbl.textContent = `Pakai Foto #${item.idx + 1} di Slot ${(editorState.activeSlot || 0) + 1}`;
+
+      const strip = document.getElementById('galleryThumbStrip');
+      if (strip) {
+        strip.innerHTML = galleryState.list.map((it, i) => `
+          <button type="button" onclick="jumpPhotoGallery(${i})" class="shrink-0 w-12 h-14 rounded-lg overflow-hidden border-2 transition ${i === galleryState.pos ? 'border-[var(--accent)] scale-105' : 'border-white/20 opacity-65 hover:opacity-100'}">
+            <img src="${it.src}" alt="Thumb ${it.idx + 1}" class="w-full h-full object-cover" />
+          </button>
+        `).join('');
+        const activeBtn = strip.children[galleryState.pos];
+        if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+          activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
+      }
+    }
+
+    function useGalleryPhotoInActiveSlot() {
+      const item = galleryState.list[galleryState.pos];
+      if (!item) return;
+      assignPhotoToActiveSlot(item.idx);
+      showToast(`Foto #${item.idx + 1} dimasukkan ke Slot ${(editorState.activeSlot || 0) + 1}!`, 'success');
+      closePhotoGallery();
+    }
+
+    function downloadGalleryPhoto() {
+      const item = galleryState.list[galleryState.pos];
+      if (!item) return;
+      const a = document.createElement('a');
+      a.href = item.src;
+      a.download = `NBS-Studio-${editorState.sessionCode || 'Foto'}-${item.idx + 1}.jpg`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast(`Foto #${item.idx + 1} sedang diunduh.`, 'success');
+    }
+
+    // Keyboard & touch swipe support for gallery lightbox
+    document.addEventListener('keydown', (ev) => {
+      const modal = document.getElementById('photoGalleryModal');
+      if (!modal || modal.classList.contains('hidden')) return;
+      if (ev.key === 'Escape') closePhotoGallery();
+      if (ev.key === 'ArrowRight') stepPhotoGallery(1);
+      if (ev.key === 'ArrowLeft') stepPhotoGallery(-1);
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const swipeArea = document.getElementById('gallerySwipeArea');
+      if (swipeArea) {
+        swipeArea.addEventListener('touchstart', (e) => {
+          galleryState.touchStartX = e.changedTouches[0]?.clientX || 0;
+        }, { passive: true });
+        swipeArea.addEventListener('touchend', (e) => {
+          const endX = e.changedTouches[0]?.clientX || 0;
+          const diff = endX - galleryState.touchStartX;
+          if (Math.abs(diff) > 45) {
+            stepPhotoGallery(diff < 0 ? 1 : -1);
+          }
+        }, { passive: true });
       }
     });
 
