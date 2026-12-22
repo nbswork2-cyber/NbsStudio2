@@ -330,26 +330,22 @@
       transform: scale(1) rotate(0deg);
     }
     .pay-panel-collapse {
-      display: grid;
-      grid-template-rows: 1fr;
-      transition: grid-template-rows 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
       opacity: 1;
-    }
-    .pay-panel-collapse.is-updating {
-      opacity: 0;
-      transform: translateY(6px) scale(0.985);
+      transform: translateZ(0);
+      will-change: transform, opacity;
     }
     .pay-panel-enter {
-      animation: paySlideReveal 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation: paySlideReveal 0.28s cubic-bezier(0.22, 1, 0.36, 1) 1 both;
+      will-change: transform, opacity;
     }
     @keyframes paySlideReveal {
-      from {
-        opacity: 0;
-        transform: translateY(-8px) scale(0.98);
+      0% {
+        opacity: 0.2;
+        transform: translateY(-6px);
       }
-      to {
+      100% {
         opacity: 1;
-        transform: translateY(0) scale(1);
+        transform: translateY(0);
       }
     }
     .pay-bank-row {
@@ -662,7 +658,6 @@
                     <i data-lucide="landmark" class="w-4 h-4 text-theme-accent shrink-0"></i>
                     <div>
                       <span class="text-sm font-semibold block leading-tight">Transfer Bank</span>
-                      <span class="text-[10px] text-theme-muted">BCA / BRI</span>
                     </div>
                   </div>
                   <span class="pay-method-check w-5 h-5 rounded-full bg-theme-accent flex items-center justify-center shrink-0">
@@ -1271,6 +1266,17 @@
               <button type="button" onclick="document.getElementById('adminPrintNotifBanner').classList.add('hidden')" class="px-2.5 py-2 rounded-xl border border-emerald-300 text-xs font-semibold hover:bg-emerald-100">Tutup</button>
             </div>
           </div>
+          <!-- Panel Operasional Lapangan Cepat -->
+          <div id="studioOpsBar" class="card-elevated p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <i data-lucide="clipboard-check" class="w-4 h-4 text-theme-accent"></i>
+                <h3 class="text-xs sm:text-sm font-bold">Checklist Operasional Lapangan Studio</h3>
+              </div>
+              <span id="studioOpsDateBadge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-theme-accent-soft font-semibold">Hari Ini</span>
+            </div>
+            <div id="studioOpsChecklist" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]"></div>
+          </div>
           <div id="adminPrintQueueToolbar" class="flex flex-wrap items-center justify-between gap-2"></div>
           <div id="adminPrintQueueList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
         </div>
@@ -1306,15 +1312,33 @@
               </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-              <div class="sm:col-span-8">
-                <input type="url" id="walkinDriveUrl" placeholder="Link folder Google Drive khusus customer ini (opsional — kosongkan untuk pakai Drive utama studio)" class="input-field text-[11px]" />
+              <div class="sm:col-span-5">
+                <input type="text" id="walkinNotes" placeholder="Catatan sesi / request properti / pose (opsional)" class="input-field text-[11px]" />
               </div>
-              <div class="sm:col-span-4 text-[11px] text-theme-muted flex items-center gap-1.5">
+              <div class="sm:col-span-4">
+                <input type="url" id="walkinDriveUrl" placeholder="Link folder Drive khusus customer (opsional)" class="input-field text-[11px]" />
+              </div>
+              <div class="sm:col-span-3 text-[11px] text-theme-muted flex items-center gap-1.5">
                 <i data-lucide="hard-drive" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
                 <span class="truncate" id="walkinDriveActiveLabel">Drive utama studio aktif</span>
               </div>
             </div>
           </form>
+
+          <!-- Search & Filter Toolbar Operasional Lapangan -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div class="flex flex-wrap gap-1.5" id="bookingFilterChips">
+              <button type="button" onclick="setAdminBookingFilter('all')" data-bfilter="all" class="bfilter-btn px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-theme-accent">Semua</button>
+              <button type="button" onclick="setAdminBookingFilter('today')" data-bfilter="today" class="bfilter-btn px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-theme-surface-2">Hari Ini</button>
+              <button type="button" onclick="setAdminBookingFilter('pending')" data-bfilter="pending" class="bfilter-btn px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-theme-surface-2">Menunggu</button>
+              <button type="button" onclick="setAdminBookingFilter('done')" data-bfilter="done" class="bfilter-btn px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-theme-surface-2">Foto Selesai</button>
+              <button type="button" onclick="setAdminBookingFilter('drive')" data-bfilter="drive" class="bfilter-btn px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-theme-surface-2">Sudah di Drive</button>
+            </div>
+            <div class="relative w-full sm:w-64">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-theme-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input type="text" id="adminBookingSearch" oninput="renderAdminBookings()" placeholder="Cari nama, kode, atau WA..." class="input-field !pl-8 !py-1.5 text-xs" />
+            </div>
+          </div>
           <div id="adminBookingsList" class="space-y-3"></div>
         </div>
 
@@ -1551,15 +1575,38 @@
             <button type="submit" class="w-full bg-theme-accent py-2.5 rounded-xl text-xs font-semibold">Simpan Rekening</button>
           </form>
 
-          <form onsubmit="saveDriveSettings(event)" class="card-elevated p-6 space-y-4 md:col-span-2">
-            <div class="flex items-center gap-2">
-              <i data-lucide="hard-drive" class="w-5 h-5 text-theme-accent"></i>
-              <h3 class="font-semibold text-base">Integrasi Google Drive NBS Studio</h3>
+          <form onsubmit="saveAdminCoreSettings(event)" class="card-elevated p-6 space-y-4 md:col-span-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <i data-lucide="sliders-horizontal" class="w-5 h-5 text-theme-accent"></i>
+                <h3 class="font-semibold text-base">Pengaturan Penting Website &amp; Google Drive (Admin)</h3>
+              </div>
+              <button type="button" onclick="openDriveScriptModal()" class="px-3 py-1.5 rounded-xl border border-[var(--accent)] text-theme-accent text-[11px] font-semibold hover:bg-theme-accent-soft flex items-center gap-1.5">
+                <i data-lucide="code-2" class="w-3.5 h-3.5"></i>
+                <span>Kode Auto-Upload Drive (Apps Script)</span>
+              </button>
             </div>
-            <p class="text-xs text-theme-muted">Masukkan tautan folder Google Drive utama studio Anda. Saat Admin menekan <strong>Pindahkan ke Google Drive</strong> pada folder foto customer, foto akan diunduh otomatis dan folder Drive ini langsung terbuka untuk penyimpanan permanen.</p>
-            <div class="flex flex-col sm:flex-row gap-2">
-              <input type="url" id="adminDriveRootUrl" required placeholder="https://drive.google.com/drive/folders/..." class="input-field text-xs flex-1" />
-              <button type="submit" class="bg-theme-accent px-5 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap">Simpan Link Drive</button>
+            <p class="text-xs text-theme-muted">Atur nomor WhatsApp tujuan booking, tautan folder Google Drive utama, dan Webhook Google Apps Script (opsional) agar setiap folder foto otomatis dibuat di Google Drive lengkap dengan nama folder &amp; foto-fotonya.</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-theme-muted mb-1">Nomor WhatsApp Admin (Format: 628...)</label>
+                <input type="text" id="adminWaNumber" placeholder="6285284368044" class="input-field text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-theme-muted mb-1">Link Folder Google Drive Utama</label>
+                <input type="url" id="adminDriveRootUrl" required placeholder="https://drive.google.com/drive/folders/..." class="input-field text-xs" />
+              </div>
+              <div class="md:col-span-2">
+                <label class="block text-[11px] font-semibold text-theme-muted mb-1">URL Google Apps Script Auto-Upload Folder Drive (Opsional — untuk buat folder &amp; upload otomatis)</label>
+                <input type="url" id="adminDriveWebhookUrl" placeholder="https://script.google.com/macros/s/xxxxx/exec" class="input-field text-xs" />
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <label class="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
+                <input type="checkbox" id="adminAutoDriveToggle" class="rounded accent-[var(--accent)]" />
+                <span>Otomatis kirim/buka folder ke Google Drive setelah foto diunggah</span>
+              </label>
+              <button type="submit" class="bg-theme-accent px-5 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap">Simpan Pengaturan Admin</button>
             </div>
           </form>
 
@@ -1635,12 +1682,18 @@
                 <label class="block text-[11px] font-semibold text-theme-muted mb-1">Password</label>
                 <input type="text" id="newStaffPass" required minlength="4" placeholder="Minimal 4 karakter" class="input-field text-xs" />
               </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-theme-muted mb-1">Hak Akses (Role)</label>
-                <select id="newStaffRole" class="input-field text-xs">
-                  <option value="staff">Karyawan (Antrian Print &amp; Folder Foto)</option>
-                  <option value="admin">Admin (Semua Menu kecuali Akun Pemilik)</option>
-                </select>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] font-semibold text-theme-muted mb-1">Hak Akses (Role)</label>
+                  <select id="newStaffRole" class="input-field text-xs">
+                    <option value="staff">Karyawan (Lapangan)</option>
+                    <option value="admin">Admin Cabang</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-semibold text-theme-muted mb-1">Penempatan Cabang</label>
+                  <select id="newStaffBranch" class="input-field text-xs"></select>
+                </div>
               </div>
               <button type="submit" class="w-full bg-theme-accent py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5">
                 <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
@@ -1661,40 +1714,62 @@
             </div>
           </div>
 
+          <!-- Manajemen Multi-Cabang Studio -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <!-- Pengaturan Inti Studio (WhatsApp & Info) -->
-            <form onsubmit="saveOwnerStudioConfig(event)" class="lg:col-span-5 card-elevated p-5 sm:p-6 space-y-3.5">
+            <form onsubmit="addStudioBranch(event)" class="lg:col-span-5 card-elevated p-5 sm:p-6 space-y-3">
               <div class="flex items-center gap-2">
-                <i data-lucide="sliders-horizontal" class="w-4 h-4 text-theme-accent"></i>
-                <h3 class="font-semibold text-base">Pengaturan Penting Website</h3>
+                <i data-lucide="store" class="w-4 h-4 text-theme-accent"></i>
+                <h3 class="font-semibold text-base">Buka Cabang Studio Baru</h3>
               </div>
-              <p class="text-xs text-theme-muted">Perubahan nomor WhatsApp di sini langsung berlaku pada tujuan konfirmasi booking customer.</p>
-              <div>
-                <label class="block text-[11px] font-semibold text-theme-muted mb-1">Nomor WhatsApp Admin (Format: 628...)</label>
-                <input type="text" id="ownerWaNumber" placeholder="6285284368044" class="input-field text-xs" />
+              <p class="text-xs text-theme-muted">Setiap cabang otomatis memiliki akun Admin sendiri dengan tampilan tema, data booking, WhatsApp, dan Google Drive terpisah.</p>
+              <input type="text" id="newBranchName" required placeholder="Nama Cabang (misal: NBS Studio Balikpapan)" class="input-field text-xs" />
+              <input type="text" id="newBranchAddress" required placeholder="Kota / Alamat Cabang" class="input-field text-xs" />
+              <div class="grid grid-cols-2 gap-2">
+                <input type="text" id="newBranchWa" placeholder="No. WA (628...)" class="input-field text-xs" />
+                <select id="newBranchTheme" class="input-field text-xs">
+                  <option value="cream">Tema Warm Cream</option>
+                  <option value="mono">Tema Minimalist Mono</option>
+                  <option value="rose">Tema Pastel Rose</option>
+                  <option value="dark">Tema Midnight Studio</option>
+                </select>
               </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-theme-muted mb-1">Link Google Drive Utama Studio</label>
-                <input type="url" id="ownerDriveRootUrl" placeholder="https://drive.google.com/drive/folders/..." class="input-field text-xs" />
+              <input type="url" id="newBranchDrive" placeholder="Link Folder Google Drive Cabang (opsional)" class="input-field text-xs" />
+              <div class="p-3 rounded-xl bg-theme-surface-2 space-y-2">
+                <span class="text-[11px] font-bold block text-theme-accent">Akun Admin Cabang (Otomatis Dibuat)</span>
+                <input type="text" id="newBranchAdminUser" required placeholder="Username / Email Admin Cabang" class="input-field text-xs" />
+                <input type="text" id="newBranchAdminPass" required minlength="4" placeholder="Password Admin Cabang" class="input-field text-xs" />
               </div>
-              <label class="inline-flex items-center gap-2 text-xs font-medium cursor-pointer pt-1">
-                <input type="checkbox" id="ownerAutoDriveToggle" class="rounded accent-[var(--accent)]" />
-                <span>Otomatis buka &amp; arahkan foto ke Google Drive setelah diunggah</span>
-              </label>
-              <button type="submit" class="w-full bg-theme-accent py-2.5 rounded-xl text-xs font-semibold">Simpan Pengaturan Inti</button>
+              <button type="submit" class="w-full bg-theme-accent py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5">
+                <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+                <span>Buat Cabang &amp; Akun Admin</span>
+              </button>
             </form>
 
-            <!-- Log Aktivitas Terbaru -->
-            <div class="lg:col-span-7 card-elevated p-5 sm:p-6 space-y-3">
-              <div class="flex items-center justify-between gap-2">
+            <div class="lg:col-span-7 card-elevated p-5 sm:p-6 space-y-3.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
-                  <i data-lucide="history" class="w-4 h-4 text-theme-accent"></i>
-                  <h3 class="font-semibold text-base">Riwayat Aktivitas Studio</h3>
+                  <i data-lucide="building-2" class="w-4 h-4 text-theme-accent"></i>
+                  <h3 class="font-semibold text-base">Daftar Cabang Studio</h3>
                 </div>
-                <button type="button" onclick="clearActivityLogs()" class="text-[11px] font-semibold text-theme-muted hover:text-red-600">Bersihkan Log</button>
+                <div class="flex items-center gap-2">
+                  <label class="text-[11px] text-theme-muted font-medium">Pantau:</label>
+                  <select id="ownerBranchSwitcher" onchange="switchOwnerActiveBranch(this.value)" class="input-field !w-auto !py-1 !px-2.5 text-xs"></select>
+                </div>
               </div>
-              <div id="ownerActivityLogList" class="space-y-2 max-h-72 overflow-y-auto pr-1 text-xs"></div>
+              <div id="ownerBranchesList" class="space-y-3 max-h-96 overflow-y-auto pr-1"></div>
             </div>
+          </div>
+
+          <!-- Log Aktivitas Semua Cabang -->
+          <div class="card-elevated p-5 sm:p-6 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <i data-lucide="history" class="w-4 h-4 text-theme-accent"></i>
+                <h3 class="font-semibold text-base">Riwayat Aktivitas Seluruh Cabang</h3>
+              </div>
+              <button type="button" onclick="clearActivityLogs()" class="text-[11px] font-semibold text-theme-muted hover:text-red-600">Bersihkan Log</button>
+            </div>
+            <div id="ownerActivityLogList" class="space-y-2 max-h-64 overflow-y-auto pr-1 text-xs"></div>
           </div>
         </div>
       </div>
@@ -1739,6 +1814,49 @@
         <span>Kirim Bukti ke WhatsApp Sekarang</span>
       </a>
       <button type="button" onclick="closeBookingModal()" class="w-full py-2.5 rounded-xl border border-theme text-xs font-medium">Tutup</button>
+    </div>
+  </div>
+
+  <!-- Google Drive Apps Script Auto-Upload Helper Modal -->
+  <div id="driveScriptModal" class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card-elevated max-w-2xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <i data-lucide="hard-drive-upload" class="w-5 h-5 text-theme-accent"></i>
+          <h3 class="font-serif-display text-xl font-bold">Auto-Upload Folder ke Google Drive</h3>
+        </div>
+        <button type="button" onclick="closeDriveScriptModal()" class="p-1.5 rounded-lg hover:bg-theme-surface-2"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <p class="text-xs text-theme-muted leading-relaxed">
+        Agar setiap nama folder foto &amp; isinya <strong>langsung masuk otomatis ke Google Drive</strong> (membuat folder baru sesuai nama folder website tanpa perlu seret manual), pasang script gratis berikut di <strong>script.google.com</strong>:
+      </p>
+      <ol class="text-xs text-theme-muted list-decimal pl-5 space-y-1">
+        <li>Buka <strong>script.google.com</strong> &rarr; buat proyek baru &rarr; tempel kode di bawah.</li>
+        <li>Ganti <code>ID_FOLDER_GOOGLE_DRIVE_ANDA</code> dengan ID folder utama Drive studio.</li>
+        <li>Klik <strong>Deploy &rarr; New Deployment &rarr; Web App</strong>, pilih akses <strong>Anyone</strong>, lalu salin URL Web App ke kolom <em>URL Google Apps Script Auto-Upload</em> di Pengaturan Admin.</li>
+      </ol>
+      <pre id="driveAppsScriptCode" class="p-3.5 rounded-xl bg-[#18181B] text-[#E4E4E7] text-[11px] overflow-x-auto leading-relaxed">function doPost(e) {
+  var data = JSON.parse(e.postData.contents);
+  var root = DriveApp.getFolderById('ID_FOLDER_GOOGLE_DRIVE_ANDA');
+  var folderName = data.folderName || 'NBS-Folder';
+  var existing = root.getFoldersByName(folderName);
+  var folder = existing.hasNext() ? existing.next() : root.createFolder(folderName);
+  (data.files || []).forEach(function(f, idx) {
+    var bytes = Utilities.base64Decode(f.base64);
+    var blob = Utilities.newBlob(bytes, f.mimeType || 'image/jpeg', f.name || (folderName + '_' + (idx+1) + '.jpg'));
+    folder.createFile(blob);
+  });
+  return ContentService
+    .createTextOutput(JSON.stringify({ ok: true, folderUrl: folder.getUrl(), folderName: folderName }))
+    .setMimeType(ContentService.MimeType.JSON);
+}</pre>
+      <div class="flex flex-wrap gap-2 justify-end">
+        <button type="button" onclick="copyDriveAppsScript()" class="bg-theme-accent px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+          <span>Salin Kode Script</span>
+        </button>
+        <button type="button" onclick="closeDriveScriptModal()" class="px-4 py-2 rounded-xl border border-theme text-xs font-semibold">Tutup</button>
+      </div>
     </div>
   </div>
 
@@ -1929,7 +2047,27 @@
       heroSubtitle: DEFAULT_HERO_SUBTITLE,
       cloudSyncUrl: 'https://nbswork2-69e59-default-rtdb.asia-southeast1.firebasedatabase.app',
       studioWaNumber: '6285284368044',
+      driveWebhookUrl: '',
       autoOpenDriveOnUpload: true,
+      branches: [
+        {
+          id: 'cab-pusat',
+          name: 'NBS Studio Pusat (Juanda)',
+          address: 'Jalan Juanda Nordu Bakes Samarinda Lantai 2',
+          waNumber: '6285284368044',
+          driveRootUrl: 'https://drive.google.com/drive/my-drive',
+          theme: 'cream',
+          active: true,
+          isDefault: true
+        }
+      ],
+      ownerViewBranchId: 'all',
+      opsChecklist: {
+        camera: false,
+        lighting: false,
+        paper: false,
+        props: false
+      },
       staffAccounts: [],
       activityLogs: [],
       currentUser: null,
@@ -1937,6 +2075,7 @@
       isAdminLoggedIn: false,
       ...(EMBEDDED_STATE || {})
     };
+    let adminBookingFilter = 'all';
 
     const OWNER_ACCOUNT = {
       id: 'owner-primary',
@@ -3341,7 +3480,10 @@
       }
     }
 
-    function updatePaymentBox() {
+    let lastRenderedPayMethod = null;
+    let lastRenderedBanksSig = '';
+
+    function updatePaymentBox(forceRender = false) {
       const method = document.querySelector('input[name="paymentMethod"]:checked')?.value || 'Transfer';
       const box = document.getElementById('paymentDetailBox');
       const inlineBox = document.getElementById('inlinePaymentInstruction');
@@ -3349,6 +3491,18 @@
       const sumTotalText = document.getElementById('sumTotal')?.textContent || 'Rp 0';
       const banks = (state.bankAccounts && state.bankAccounts.length) ? state.bankAccounts : DEFAULT_BANKS;
       const validBanks = banks.filter(b => b.bank && b.number);
+      const banksSig = JSON.stringify(validBanks);
+
+      // Avoid re-rendering / re-animating if method & bank accounts haven't changed (prevents flickering)
+      if (!forceRender && method === lastRenderedPayMethod && banksSig === lastRenderedBanksSig && inlineBox && inlineBox.innerHTML.trim() !== '') {
+        const inlineTotalEl = document.getElementById('inlinePayTotal');
+        if (inlineTotalEl) inlineTotalEl.textContent = sumTotalText;
+        return;
+      }
+      const shouldAnimate = lastRenderedPayMethod !== null && lastRenderedPayMethod !== method;
+      lastRenderedPayMethod = method;
+      lastRenderedBanksSig = banksSig;
+      const animClass = shouldAnimate ? 'pay-panel-enter' : '';
 
       if (method === 'Transfer') {
         const bankCardsHtml = validBanks.map(b => {
@@ -3371,7 +3525,7 @@
 
         if (inlineBox) {
           inlineBox.innerHTML = `
-            <div class="pay-panel-enter rounded-2xl border-2 border-[var(--accent)]/40 bg-theme-accent-soft/60 p-4 space-y-3">
+            <div class="${animClass} rounded-2xl border-2 border-[var(--accent)]/40 bg-theme-accent-soft/60 p-4 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                   <span class="w-7 h-7 rounded-lg bg-theme-accent flex items-center justify-center shrink-0">
@@ -3401,7 +3555,7 @@
             .map(b => `<p><strong>${escapeHtml(b.bank)}:</strong> ${escapeHtml(b.number)} a.n. ${escapeHtml(b.holder || 'NBS Studio')}</p>`)
             .join('');
           box.innerHTML = `
-            <div class="pay-panel-enter space-y-3">
+            <div class="${animClass} space-y-3">
               <div class="flex items-center gap-2 text-sm font-semibold">
                 <i data-lucide="landmark" class="w-4 h-4 text-theme-accent"></i>
                 <span>Ringkasan Transfer Bank</span>
@@ -3417,7 +3571,7 @@
       } else {
         if (inlineBox) {
           inlineBox.innerHTML = `
-            <div class="pay-panel-enter rounded-2xl border border-theme bg-theme-surface-2 p-4 space-y-2.5">
+            <div class="${animClass} rounded-2xl border border-theme bg-theme-surface-2 p-4 space-y-2.5">
               <div class="flex items-center gap-2">
                 <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
                   <i data-lucide="banknote" class="w-4 h-4"></i>
@@ -3435,7 +3589,7 @@
         }
         if (box) {
           box.innerHTML = `
-            <div class="pay-panel-enter space-y-3">
+            <div class="${animClass} space-y-3">
               <div class="flex items-center gap-2 text-sm font-semibold">
                 <i data-lucide="banknote" class="w-4 h-4 text-theme-accent"></i>
                 <span>Pembayaran Cash di Studio</span>
@@ -5066,6 +5220,7 @@
         const autoChk = document.getElementById('autoOpenDriveCheckbox');
         if (autoChk) autoChk.checked = state.autoOpenDriveOnUpload !== false;
 
+        renderStudioOpsChecklist();
         renderAdminStats();
         renderAdminPrintQueue();
         renderAdminBookings();
@@ -5074,6 +5229,14 @@
         if (allowed.includes('settings')) {
           renderAdminCustomTemplates();
           renderAdminShowcaseAndBanks();
+          const waAdminIn = document.getElementById('adminWaNumber');
+          if (waAdminIn) waAdminIn.value = state.studioWaNumber || '6285284368044';
+          const drvAdminIn = document.getElementById('adminDriveRootUrl');
+          if (drvAdminIn) drvAdminIn.value = state.googleDriveRootUrl || 'https://drive.google.com/drive/my-drive';
+          const whAdminIn = document.getElementById('adminDriveWebhookUrl');
+          if (whAdminIn) whAdminIn.value = state.driveWebhookUrl || '';
+          const adToggle = document.getElementById('adminAutoDriveToggle');
+          if (adToggle) adToggle.checked = state.autoOpenDriveOnUpload !== false;
         }
         if (allowed.includes('owner')) renderOwnerPanel();
         lucide.createIcons();
@@ -5097,8 +5260,13 @@
           id: matched.id,
           name: matched.name,
           username: matched.username,
-          role: matched.role
+          role: matched.role,
+          branchId: matched.branchId || 'cab-pusat'
         };
+        if (matched.role !== 'owner') {
+          const br = getBranchById(state.currentUser.branchId);
+          if (br && br.theme) applyTheme(br.theme, true);
+        }
         addActivityLog('Login berhasil', `Role: ${matched.role}`);
         saveState();
         renderAdminView();
@@ -5157,24 +5325,293 @@
       lucide.createIcons();
     }
 
-    // ==================== OWNER PANEL FUNCTIONS ====================
+    // ==================== MULTI-BRANCH & OWNER PANEL ====================
+    function getBranches() {
+      if (!Array.isArray(state.branches) || !state.branches.length) {
+        state.branches = [{
+          id: 'cab-pusat',
+          name: 'NBS Studio Pusat (Juanda)',
+          address: 'Jalan Juanda Nordu Bakes Samarinda Lantai 2',
+          waNumber: state.studioWaNumber || '6285284368044',
+          driveRootUrl: state.googleDriveRootUrl || 'https://drive.google.com/drive/my-drive',
+          theme: state.theme || 'cream',
+          active: true,
+          isDefault: true
+        }];
+      }
+      return state.branches;
+    }
+
+    function getBranchById(id) {
+      const branches = getBranches();
+      return branches.find(b => b.id === id) || branches[0];
+    }
+
+    function getActiveBranchScopeId() {
+      const role = getCurrentRole();
+      if (role === 'owner') return state.ownerViewBranchId || 'all';
+      return (state.currentUser && state.currentUser.branchId) || 'cab-pusat';
+    }
+
+    function getScopedBookings() {
+      const scope = getActiveBranchScopeId();
+      if (scope === 'all') return state.bookings || [];
+      return (state.bookings || []).filter(b => (b.branchId || 'cab-pusat') === scope);
+    }
+
+    function getDriveFolderName(b) {
+      if (b.driveFolderName && b.driveFolderName.trim()) return b.driveFolderName.trim();
+      const safeName = String(b.name || 'Customer').trim().replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'Customer';
+      const datePart = String(b.date || new Date().toISOString().slice(0, 10));
+      return `${b.code}_${safeName}_${datePart}`;
+    }
+
+    function copyDriveFolderName(code) {
+      const b = state.bookings.find(x => x.code === code);
+      if (!b) return;
+      const folderName = getDriveFolderName(b);
+      const notify = () => showToast(`Nama folder "${folderName}" disalin! Siap ditempel di Google Drive.`, 'success');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(folderName).then(notify).catch(() => { fallbackCopy(folderName); notify(); });
+      } else {
+        fallbackCopy(folderName);
+        notify();
+      }
+    }
+
+    function openDriveScriptModal() {
+      document.getElementById('driveScriptModal')?.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeDriveScriptModal() {
+      document.getElementById('driveScriptModal')?.classList.add('hidden');
+    }
+
+    function copyDriveAppsScript() {
+      const txt = document.getElementById('driveAppsScriptCode')?.textContent || '';
+      const notify = () => showToast('Kode Google Apps Script berhasil disalin!', 'success');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(notify).catch(() => { fallbackCopy(txt); notify(); });
+      } else {
+        fallbackCopy(txt);
+        notify();
+      }
+    }
+
+    function renderStudioOpsChecklist() {
+      const wrap = document.getElementById('studioOpsChecklist');
+      const badge = document.getElementById('studioOpsDateBadge');
+      if (badge) badge.textContent = new Date().toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' });
+      if (!wrap) return;
+      if (!state.opsChecklist) state.opsChecklist = { camera: false, lighting: false, paper: false, props: false };
+      const items = [
+        { key: 'camera', label: 'Kamera & Baterai Siap' },
+        { key: 'lighting', label: 'Lighting Studio Nyala' },
+        { key: 'paper', label: 'Kertas & Tinta Printer' },
+        { key: 'props', label: 'Properti & Area Rapi' }
+      ];
+      wrap.innerHTML = items.map(it => {
+        const checked = Boolean(state.opsChecklist[it.key]);
+        return `
+          <label class="cursor-pointer p-2.5 rounded-xl border ${checked ? 'border-emerald-400 bg-emerald-50 text-emerald-800' : 'border-theme bg-theme-surface-2'} flex items-center gap-2 transition">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleOpsCheck('${it.key}', this.checked)" class="rounded accent-emerald-600" />
+            <span class="font-medium leading-tight">${it.label}</span>
+          </label>
+        `;
+      }).join('');
+    }
+
+    function toggleOpsCheck(key, val) {
+      if (!state.opsChecklist) state.opsChecklist = {};
+      state.opsChecklist[key] = Boolean(val);
+      saveState({ skipCloud: true });
+      renderStudioOpsChecklist();
+    }
+
+    function setAdminBookingFilter(mode) {
+      adminBookingFilter = mode;
+      document.querySelectorAll('.bfilter-btn').forEach(btn => {
+        const active = btn.dataset.bfilter === mode;
+        btn.className = `bfilter-btn px-3 py-1.5 rounded-lg text-[11px] font-semibold ${active ? 'bg-theme-accent' : 'bg-theme-surface-2'}`;
+      });
+      renderAdminBookings();
+    }
+
+    function sendFolderCodeWa(code) {
+      const b = state.bookings.find(x => x.code === code);
+      if (!b) return;
+      const phone = normalizeWaNumber(b.whatsapp || '');
+      const folderName = getDriveFolderName(b);
+      const msg = encodeURIComponent(
+        `Halo ${b.name}! Foto sesi studio Anda di NBS Studio sudah siap diedit.
+
+` +
+        `• Kode Akses Editor: ${b.code}
+` +
+        `• Nama Folder: ${folderName}
+` +
+        `• Jumlah Foto: ${getBookingPhotoCount(b)} foto
+
+` +
+        `Silakan buka menu Studio Edit di website kami dan masukkan kode akses tersebut.`
+      );
+      const target = phone ? `https://wa.me/${phone}?text=${msg}` : `https://wa.me/?text=${msg}`;
+      window.open(target, '_blank', 'noopener');
+    }
+
+    function switchOwnerActiveBranch(branchId) {
+      state.ownerViewBranchId = branchId || 'all';
+      if (branchId && branchId !== 'all') {
+        const br = getBranchById(branchId);
+        if (br && br.theme) applyTheme(br.theme, true);
+      }
+      saveState({ skipCloud: true });
+      renderAdminStats();
+      renderAdminBookings();
+      renderOwnerPanel();
+      showToast(branchId === 'all' ? 'Menampilkan gabungan seluruh cabang.' : `Memantau cabang: ${getBranchById(branchId).name}`, 'info');
+    }
+
+    function addStudioBranch(e) {
+      e.preventDefault();
+      if (getCurrentRole() !== 'owner') return;
+      const name = document.getElementById('newBranchName').value.trim();
+      const address = document.getElementById('newBranchAddress').value.trim();
+      const wa = (document.getElementById('newBranchWa').value.trim() || '6285284368044').replace(/[^0-9]/g, '');
+      const theme = document.getElementById('newBranchTheme').value || 'cream';
+      const driveRootUrl = document.getElementById('newBranchDrive').value.trim() || 'https://drive.google.com/drive/my-drive';
+      const adminUser = document.getElementById('newBranchAdminUser').value.trim();
+      const adminPass = document.getElementById('newBranchAdminPass').value;
+
+      if (!name || !adminUser || !adminPass) return;
+      const exists = getAllAccounts().some(a => String(a.username || '').toLowerCase() === adminUser.toLowerCase());
+      if (exists) {
+        showToast('Username / email admin cabang sudah dipakai!', 'error');
+        return;
+      }
+
+      const branchId = 'cab-' + Date.now();
+      if (!Array.isArray(state.branches)) state.branches = getBranches();
+      state.branches.push({
+        id: branchId,
+        name,
+        address,
+        waNumber: wa,
+        driveRootUrl,
+        theme,
+        active: true,
+        isDefault: false,
+        createdAt: Date.now()
+      });
+
+      if (!Array.isArray(state.staffAccounts)) state.staffAccounts = [];
+      state.staffAccounts.unshift({
+        id: 'staff-br-' + Date.now(),
+        name: `Admin ${name}`,
+        username: adminUser,
+        password: adminPass,
+        role: 'admin',
+        branchId,
+        active: true,
+        protected: false,
+        createdAt: Date.now()
+      });
+
+      addActivityLog('Buka cabang baru', `${name} • Admin: ${adminUser} • Tema: ${theme}`);
+      saveState();
+      e.target.reset();
+      renderOwnerPanel();
+      showToast(`Cabang "${name}" & akun admin berhasil dibuat!`, 'success');
+    }
+
+    function toggleBranchStatus(branchId) {
+      if (getCurrentRole() !== 'owner') return;
+      const br = getBranches().find(b => b.id === branchId);
+      if (!br || br.isDefault) return;
+      br.active = br.active === false;
+      addActivityLog(br.active ? 'Aktifkan cabang' : 'Nonaktifkan cabang', br.name);
+      saveState();
+      renderOwnerPanel();
+    }
+
+    function deleteStudioBranch(branchId) {
+      if (getCurrentRole() !== 'owner') return;
+      const br = getBranches().find(b => b.id === branchId);
+      if (!br || br.isDefault) return;
+      state.branches = state.branches.filter(b => b.id !== branchId);
+      if (state.ownerViewBranchId === branchId) state.ownerViewBranchId = 'all';
+      addActivityLog('Hapus cabang', br.name);
+      saveState();
+      renderOwnerPanel();
+      showToast(`Cabang "${br.name}" dihapus.`, 'success');
+    }
+
     function renderOwnerPanel() {
+      const branches = getBranches();
+      const scope = getActiveBranchScopeId();
+      const scopedBookings = getScopedBookings();
+
       const analyticsGrid = document.getElementById('ownerAnalyticsGrid');
       if (analyticsGrid) {
-        const confirmed = getConfirmedBookings();
+        const confirmed = getConfirmedBookings(scopedBookings);
         const totalOmset = confirmed.reduce((s, b) => s + (Number(b.total) || 0), 0);
         const avgOrder = confirmed.length ? Math.round(totalOmset / confirmed.length) : 0;
-        const transferCount = confirmed.filter(b => b.paymentMethod === 'Transfer').length;
-        const cashCount = confirmed.filter(b => b.paymentMethod !== 'Transfer').length;
-        const totalPhotos = (state.bookings || []).reduce((s, b) => s + getBookingPhotoCount(b), 0);
-        const driveSynced = (state.bookings || []).filter(b => b.movedToDrive).length;
+        const totalPhotos = scopedBookings.reduce((s, b) => s + getBookingPhotoCount(b), 0);
+        const driveSynced = scopedBookings.filter(b => b.movedToDrive).length;
 
         analyticsGrid.innerHTML = `
-          <div class="card-elevated p-4"><span class="text-xs text-theme-muted block">Omset Terkonfirmasi</span><strong class="text-lg sm:text-xl font-bold text-emerald-600">${formatRp(totalOmset)}</strong><span class="text-[10px] text-theme-muted block mt-0.5">${confirmed.length} transaksi</span></div>
-          <div class="card-elevated p-4"><span class="text-xs text-theme-muted block">Rata-rata / Sesi</span><strong class="text-lg sm:text-xl font-bold text-theme-accent">${formatRp(avgOrder)}</strong><span class="text-[10px] text-theme-muted block mt-0.5">${transferCount} Transfer • ${cashCount} Cash</span></div>
+          <div class="card-elevated p-4"><span class="text-xs text-theme-muted block">Total Omset ${scope === 'all' ? '(Semua Cabang)' : '(Cabang)'}</span><strong class="text-lg sm:text-xl font-bold text-emerald-600">${formatRp(totalOmset)}</strong><span class="text-[10px] text-theme-muted block mt-0.5">${confirmed.length} transaksi • Avg ${formatRp(avgOrder)}</span></div>
+          <div class="card-elevated p-4"><span class="text-xs text-theme-muted block">Total Cabang Aktif</span><strong class="text-lg sm:text-xl font-bold text-theme-accent">${branches.filter(b => b.active !== false).length} Cabang</strong><span class="text-[10px] text-theme-muted block mt-0.5">${branches.length} terdaftar</span></div>
           <div class="card-elevated p-4"><span class="text-xs text-theme-muted block">Total Foto Terunggah</span><strong class="text-lg sm:text-xl font-bold">${totalPhotos}</strong><span class="text-[10px] text-theme-muted block mt-0.5">${driveSynced} folder di Google Drive</span></div>
-          <div class="card-elevated p-4"><span class="text-xs text-theme-muted block">Akun Aktif Studio</span><strong class="text-lg sm:text-xl font-bold">${getAllAccounts().filter(a => a.active !== false).length}</strong><span class="text-[10px] text-theme-muted block mt-0.5">${(state.staffAccounts || []).length} akun tambahan</span></div>
+          <div class="card-elevated p-4"><span class="text-xs text-theme-muted block">Akun Aktif Studio</span><strong class="text-lg sm:text-xl font-bold">${getAllAccounts().filter(a => a.active !== false).length}</strong><span class="text-[10px] text-theme-muted block mt-0.5">${(state.staffAccounts || []).length} akun cabang/karyawan</span></div>
         `;
+      }
+
+      const switcher = document.getElementById('ownerBranchSwitcher');
+      if (switcher) {
+        switcher.innerHTML = `<option value="all">Semua Cabang</option>` + branches.map(br =>
+          `<option value="${br.id}" ${scope === br.id ? 'selected' : ''}>${escapeHtml(br.name)}</option>`
+        ).join('');
+      }
+
+      const staffBrSel = document.getElementById('newStaffBranch');
+      if (staffBrSel) {
+        staffBrSel.innerHTML = branches.map(br => `<option value="${br.id}">${escapeHtml(br.name)}</option>`).join('');
+      }
+
+      const brList = document.getElementById('ownerBranchesList');
+      if (brList) {
+        const themeNames = { cream: 'Warm Cream', mono: 'Minimalist Mono', rose: 'Pastel Rose', dark: 'Midnight Studio' };
+        brList.innerHTML = branches.map(br => {
+          const brBookings = (state.bookings || []).filter(b => (b.branchId || 'cab-pusat') === br.id);
+          const brOmset = getConfirmedBookings(brBookings).reduce((s, b) => s + (Number(b.total) || 0), 0);
+          return `
+            <div class="p-3.5 rounded-xl bg-theme-surface-2 border border-theme space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="font-bold text-xs sm:text-sm">${escapeHtml(br.name)}</span>
+                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-theme-accent-soft font-semibold">${themeNames[br.theme] || br.theme}</span>
+                    <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold ${br.active !== false ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">${br.active !== false ? 'Buka' : 'Nonaktif'}</span>
+                  </div>
+                  <p class="text-[11px] text-theme-muted mt-0.5">${escapeHtml(br.address || '-')} • WA: ${escapeHtml(br.waNumber || '-')}</p>
+                </div>
+                <strong class="text-xs font-bold text-emerald-600">${formatRp(brOmset)}</strong>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-theme/60 text-[11px]">
+                <span class="text-theme-muted">${brBookings.length} booking/folder</span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="switchOwnerActiveBranch('${br.id}')" class="px-2.5 py-1 rounded-lg bg-theme-accent text-[11px] font-semibold">Lihat Tampilan</button>
+                  ${br.isDefault ? `<span class="text-[10px] px-2 py-1 rounded-lg border border-theme bg-theme-surface text-theme-muted">Utama</span>` : `
+                    <button type="button" onclick="toggleBranchStatus('${br.id}')" class="px-2.5 py-1 rounded-lg border border-theme bg-theme-surface font-semibold">${br.active !== false ? 'Nonaktifkan' : 'Aktifkan'}</button>
+                    <button type="button" onclick="deleteStudioBranch('${br.id}')" class="p-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                  `}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
       }
 
       const accList = document.getElementById('ownerAccountsList');
@@ -5186,6 +5623,7 @@
           const roleLabel = acc.role === 'owner' ? 'Pemilik' : (acc.role === 'admin' ? 'Admin' : 'Karyawan');
           const badgeCls = acc.role === 'owner' ? 'owner-badge' : (acc.role === 'admin' ? 'bg-theme-accent-soft text-theme-accent' : 'bg-blue-100 text-blue-700');
           const statusCls = acc.active !== false ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700';
+          const brName = acc.role === 'owner' ? 'Semua Cabang' : (getBranchById(acc.branchId || 'cab-pusat')?.name || 'Pusat');
           return `
             <div class="p-3.5 rounded-xl bg-theme-surface-2 border border-theme flex flex-wrap items-center justify-between gap-3">
               <div class="min-w-0">
@@ -5194,7 +5632,7 @@
                   <span class="text-[10px] px-2 py-0.5 rounded-full font-bold ${badgeCls}">${roleLabel}</span>
                   <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold ${statusCls}">${acc.active !== false ? 'Aktif' : 'Nonaktif'}</span>
                 </div>
-                <p class="text-[11px] text-theme-muted mt-0.5 truncate">Login: <strong>${escapeHtml(acc.username)}</strong>${acc.protected ? '' : ` • Pass: <code class="px-1 rounded bg-theme-surface">${escapeHtml(acc.password)}</code>`}</p>
+                <p class="text-[11px] text-theme-muted mt-0.5 truncate">Cabang: <strong>${escapeHtml(brName)}</strong> • Login: <strong>${escapeHtml(acc.username)}</strong>${acc.protected ? '' : ` • Pass: <code class="px-1 rounded bg-theme-surface">${escapeHtml(acc.password)}</code>`}</p>
               </div>
               <div class="flex items-center gap-1.5">
                 ${acc.protected ? `<span class="text-[10px] px-2.5 py-1 rounded-lg border border-theme bg-theme-surface text-theme-muted font-medium">Akun Inti</span>` : `
@@ -5208,13 +5646,6 @@
           `;
         }).join('');
       }
-
-      const waIn = document.getElementById('ownerWaNumber');
-      if (waIn) waIn.value = state.studioWaNumber || '6285284368044';
-      const drvIn = document.getElementById('ownerDriveRootUrl');
-      if (drvIn) drvIn.value = state.googleDriveRootUrl || 'https://drive.google.com/drive/my-drive';
-      const autoIn = document.getElementById('ownerAutoDriveToggle');
-      if (autoIn) autoIn.checked = state.autoOpenDriveOnUpload !== false;
 
       const logList = document.getElementById('ownerActivityLogList');
       if (logList) {
@@ -5241,6 +5672,7 @@
       const username = document.getElementById('newStaffUser').value.trim();
       const password = document.getElementById('newStaffPass').value;
       const role = document.getElementById('newStaffRole').value;
+      const branchId = document.getElementById('newStaffBranch')?.value || 'cab-pusat';
       if (!name || !username || !password) return;
 
       const exists = getAllAccounts().some(a => String(a.username || '').toLowerCase() === username.toLowerCase());
@@ -5255,15 +5687,17 @@
         username,
         password,
         role: role === 'admin' ? 'admin' : 'staff',
+        branchId,
         active: true,
         protected: false,
         createdAt: Date.now()
       });
-      addActivityLog('Tambah akun karyawan', `${name} (${username} • ${role})`);
+      const br = getBranchById(branchId);
+      addActivityLog('Tambah akun karyawan', `${name} (${username} • ${role} • ${br.name})`);
       saveState();
       e.target.reset();
       renderOwnerPanel();
-      showToast(`Akun "${name}" berhasil dibuat!`, 'success');
+      showToast(`Akun "${name}" di cabang ${br.name} berhasil dibuat!`, 'success');
     }
 
     function toggleStaffAccount(id) {
@@ -5709,7 +6143,25 @@
           : 'Pakai Google Drive default';
       }
       const list = document.getElementById('adminBookingsList');
-      list.innerHTML = state.bookings.map(b => `
+      const query = (document.getElementById('adminBookingSearch')?.value || '').trim().toLowerCase();
+      const todayStr = new Date().toISOString().slice(0, 10);
+      let filteredBookings = getScopedBookings().filter(b => {
+        if (query) {
+          const hay = `${b.code} ${b.name} ${b.whatsapp || ''} ${b.packageName || ''} ${b.notes || ''}`.toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        if (adminBookingFilter === 'today') return b.date === todayStr;
+        if (adminBookingFilter === 'pending') return b.status === 'Menunggu Bukti WA' || b.status === 'Terkonfirmasi';
+        if (adminBookingFilter === 'done') return b.status === 'Sesi Foto Selesai';
+        if (adminBookingFilter === 'drive') return Boolean(b.movedToDrive);
+        return true;
+      });
+      if (!filteredBookings.length) {
+        list.innerHTML = `<div class="card-elevated p-8 text-center text-xs text-theme-muted">Tidak ada booking atau folder foto yang cocok dengan filter ini.</div>`;
+        lucide.createIcons();
+        return;
+      }
+      list.innerHTML = filteredBookings.map(b => `
         <div class="card-elevated p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div class="space-y-1">
             <div class="flex flex-wrap items-center gap-2">
@@ -5720,9 +6172,12 @@
               <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-theme-accent-soft font-medium">${b.status}</span>
             </div>
             <p class="text-xs text-theme-muted">${b.packageName} • ${b.date} (${formatBookingTimeRange(b.time)} WITA) • ${b.paymentMethod} • <strong>${formatRp(b.total)}</strong></p>
-            <p class="text-xs text-theme-muted">
-              Folder Foto: <strong>${getBookingPhotoCount(b)} foto terunggah</strong> <span class="text-[10px] opacity-75">(Tanpa Batas)</span>
-              ${b.movedToDrive ? `<span class="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-[10px]">✓ Sudah di Google Drive (${b.movedAt || ''})</span>` : ''}
+            ${b.notes ? `<p class="text-[11px] px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 inline-block">📝 Catatan: ${escapeHtml(b.notes)}</p>` : ''}
+            <p class="text-xs text-theme-muted flex flex-wrap items-center gap-1.5">
+              <span>Folder: <strong class="text-[var(--text)]">${escapeHtml(getDriveFolderName(b))}</strong> (${getBookingPhotoCount(b)} foto)</span>
+              <button type="button" onclick="copyDriveFolderName('${b.code}')" class="px-2 py-0.5 rounded-md border border-theme bg-theme-surface-2 text-[10px] font-semibold hover:border-[var(--accent)]" title="Salin nama folder untuk Google Drive">Salin Nama Folder</button>
+              <button type="button" onclick="sendFolderCodeWa('${b.code}')" class="px-2 py-0.5 rounded-md border border-[#25D366] bg-[#25D366]/10 text-[#128C7E] text-[10px] font-semibold hover:bg-[#25D366]/20" title="Kirim kode folder ke WhatsApp Customer">Kirim WA Kode</button>
+              ${b.movedToDrive ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-[10px]">✓ Drive (${b.movedAt || ''})</span>` : ''}
             </p>
             <div id="uploadProgress-${b.code}" class="hidden pt-1 space-y-1">
               <div class="flex items-center justify-between text-[11px] font-semibold text-theme-accent">
@@ -5830,11 +6285,18 @@
       const customPriceRaw = document.getElementById('walkinPrice')?.value;
       const customPrice = customPriceRaw !== '' && customPriceRaw !== undefined ? Math.max(0, Number(customPriceRaw) || 0) : (pkg ? pkg.price : 0);
       const driveUrl = (document.getElementById('walkinDriveUrl')?.value || '').trim();
+      const notes = (document.getElementById('walkinNotes')?.value || '').trim();
+      const dateStr = new Date().toISOString().slice(0, 10);
       const code = generateBookingCode();
+      const branchId = (state.currentUser && state.currentUser.branchId) || (state.ownerViewBranchId !== 'all' ? state.ownerViewBranchId : 'cab-pusat');
+      const safeName = name.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'Customer';
       const newWalkin = {
         code,
         name,
-        date: new Date().toISOString().slice(0, 10),
+        notes,
+        branchId,
+        driveFolderName: `${code}_${safeName}_${dateStr}`,
+        date: dateStr,
         time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':'),
         packageId: pkg ? pkg.id : 'custom',
         packageName: pkg ? pkg.name : 'Sesi Studio',
@@ -5866,11 +6328,33 @@
       showToast(`Data sesi ${code} dihapus!`, 'success');
     }
 
-    function saveDriveSettings(e) {
+    function saveAdminCoreSettings(e) {
       e.preventDefault();
-      state.googleDriveRootUrl = document.getElementById('adminDriveRootUrl').value.trim() || 'https://drive.google.com/drive/my-drive';
+      const waRaw = (document.getElementById('adminWaNumber')?.value || '').trim();
+      const drvUrl = (document.getElementById('adminDriveRootUrl')?.value || '').trim() || 'https://drive.google.com/drive/my-drive';
+      const webhookUrl = (document.getElementById('adminDriveWebhookUrl')?.value || '').trim();
+      const autoDrive = document.getElementById('adminAutoDriveToggle')?.checked !== false;
+
+      if (waRaw) state.studioWaNumber = waRaw.replace(/[^0-9]/g, '') || '6285284368044';
+      state.googleDriveRootUrl = drvUrl;
+      state.driveWebhookUrl = webhookUrl;
+      state.autoOpenDriveOnUpload = autoDrive;
+
+      const curBrId = (state.currentUser && state.currentUser.branchId) || 'cab-pusat';
+      const br = getBranches().find(b => b.id === curBrId);
+      if (br) {
+        if (waRaw) br.waNumber = state.studioWaNumber;
+        br.driveRootUrl = drvUrl;
+      }
+
+      addActivityLog('Perbarui pengaturan admin', `Drive & WA disimpan`);
       saveState();
-      showToast('Link folder utama Google Drive disimpan!', 'success');
+      renderAdminBookings();
+      showToast('Pengaturan penting Admin & Google Drive berhasil disimpan!', 'success');
+    }
+
+    function saveDriveSettings(e) {
+      return saveAdminCoreSettings(e);
     }
 
     function saveCustomerDriveUrl(code) {
@@ -5884,17 +6368,78 @@
       showToast(`Link Google Drive untuk ${code} disimpan!`, 'success');
     }
 
+    async function uploadFolderToDriveWebhook(b, photos, folderName) {
+      const webhookUrl = (state.driveWebhookUrl || '').trim();
+      if (!webhookUrl || !/^https:\/\//i.test(webhookUrl)) return null;
+      try {
+        const filesPayload = [];
+        for (let i = 0; i < photos.length; i++) {
+          const src = photos[i];
+          let dataUrl = src;
+          if (src.startsWith('blob:')) {
+            const resp = await fetch(src);
+            const blob = await resp.blob();
+            dataUrl = await blobToDataUrl(blob);
+          }
+          const parts = String(dataUrl).split(',');
+          const b64 = parts[1] || '';
+          const mimeMatch = (parts[0] || '').match(/data:([^;]+)/);
+          if (b64) {
+            filesPayload.push({
+              name: `${folderName}_${String(i + 1).padStart(2, '0')}.jpg`,
+              mimeType: mimeMatch ? mimeMatch[1] : 'image/jpeg',
+              base64: b64
+            });
+          }
+        }
+        const res = await fetch(webhookUrl, {
+          method: 'POST',
+          body: JSON.stringify({ folderName, files: filesPayload })
+        });
+        const json = await res.json().catch(() => ({ ok: true }));
+        if (json && json.folderUrl) b.driveUrl = json.folderUrl;
+        return json;
+      } catch (err) {
+        console.warn('Drive webhook upload failed:', err);
+        return null;
+      }
+    }
+
     async function moveFolderToGoogleDrive(code) {
       const b = state.bookings.find(x => x.code === code);
       if (!b) return;
       const photos = await ensureBookingPhotosLoaded(b);
       if (!photos.length) return;
+      const folderName = getDriveFolderName(b);
+      b.driveFolderName = folderName;
+
+      // Try automatic folder creation & upload via Google Apps Script webhook if configured
+      if ((state.driveWebhookUrl || '').trim()) {
+        showToast(`Mengirim folder "${folderName}" (${photos.length} foto) ke Google Drive...`, 'info');
+        const hookRes = await uploadFolderToDriveWebhook(b, photos, folderName);
+        if (hookRes && hookRes.ok) {
+          b.movedToDrive = true;
+          b.movedAt = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+          addActivityLog('Auto-upload Google Drive', `${folderName} (${photos.length} foto)`);
+          saveState();
+          renderAdminBookings();
+          if (hookRes.folderUrl) window.open(hookRes.folderUrl, '_blank', 'noopener');
+          showToast(`Folder "${folderName}" beserta ${photos.length} foto langsung masuk ke Google Drive!`, 'success');
+          return;
+        }
+      }
+
+      // Fallback: copy exact folder name, download photos prefixed with folderName, open Google Drive
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(folderName).catch(() => {});
+        else fallbackCopy(folderName);
+      } catch (e) {}
 
       photos.forEach((src, idx) => {
         setTimeout(() => {
           const a = document.createElement('a');
           a.href = src;
-          a.download = `NBS-${b.code}-${b.name.replace(/[^a-zA-Z0-9]/g, '_')}-foto${idx + 1}.jpg`;
+          a.download = `${folderName}_${String(idx + 1).padStart(2, '0')}.jpg`;
           document.body.appendChild(a);
           a.click();
           a.remove();
@@ -5903,12 +6448,13 @@
 
       b.movedToDrive = true;
       b.movedAt = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      addActivityLog('Pindah ke Google Drive', `${folderName} (${photos.length} foto)`);
       saveState();
       renderAdminBookings();
 
       const targetDrive = b.driveUrl || state.googleDriveRootUrl || 'https://drive.google.com/drive/my-drive';
       window.open(targetDrive, '_blank', 'noopener');
-      showToast(`${b.photos.length} foto diunduh & folder Google Drive dibuka. Silakan seret foto ke Drive!`, 'success');
+      showToast(`Nama folder "${folderName}" disalin & ${photos.length} foto diunduh! Buat folder & seret ke Drive yang terbuka.`, 'success');
     }
 
     function updateBookingStatus(code, status) {
