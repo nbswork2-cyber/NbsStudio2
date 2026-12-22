@@ -3186,42 +3186,82 @@
       const slide = slides[currentHeroSlide];
       if (!slide) return;
 
+      const prevVideo = stage.querySelector('#heroSlideVideo');
       if (slide.type === 'video') {
         const homeHidden = document.getElementById('view-home')?.classList.contains('hidden');
         if (homeHidden) {
+          if (prevVideo) {
+            try { prevVideo.pause(); prevVideo.removeAttribute('src'); prevVideo.load(); } catch (_) {}
+          }
           stage.innerHTML = `<div class="w-full h-full flex items-center justify-center bg-black text-white text-xs">Video Siap Diputar</div>`;
         } else {
           const vInfo = getPlayableVideoInfo(slide.src);
-          stage.innerHTML = `
-            <div class="relative w-full h-full bg-black">
-              <video id="heroSlideVideo" controls autoplay muted loop playsinline preload="auto" class="w-full h-full object-cover bg-black">
-                <source src="${escapeHtml(vInfo.url)}" type="${escapeHtml(vInfo.mime)}" />
-                Browser Anda tidak mendukung pemutaran video HTML5.
-              </video>
-              <div id="heroSlideVideoError" class="hidden absolute inset-0 flex flex-col items-center justify-center gap-2 bg-zinc-950/95 text-white p-5 text-center">
-                <p class="text-xs font-semibold">Video tidak dapat diputar di browser ini</p>
-                <p class="text-[11px] text-zinc-300 leading-relaxed">Untuk Google Chrome di Windows, gunakan video berformat <strong>MP4 (H.264)</strong> atau <strong>WebM</strong>.</p>
-                <button type="button" onclick="moveHeroSlide(1)" class="mt-1 px-3 py-1.5 rounded-lg bg-white text-zinc-900 text-[11px] font-semibold">Lanjut ke Slide Berikutnya</button>
+          // Skip recreating video element if the exact same video is already active & playing smoothly
+          if (prevVideo && prevVideo.dataset.slideSrc === vInfo.url) {
+            if (prevVideo.paused) {
+              const p = prevVideo.play();
+              if (p && typeof p.catch === 'function') p.catch(() => {});
+            }
+          } else {
+            if (prevVideo) {
+              try { prevVideo.pause(); prevVideo.removeAttribute('src'); prevVideo.load(); } catch (_) {}
+            }
+            stage.innerHTML = `
+              <div class="relative w-full h-full bg-black overflow-hidden">
+                <video id="heroSlideVideo" controls autoplay muted loop playsinline webkit-playsinline preload="auto" disablepictureinpicture data-slide-src="${escapeHtml(vInfo.url)}" style="transform:translateZ(0);backface-visibility:hidden;will-change:opacity,transform;" class="w-full h-full object-cover bg-black opacity-0 transition-opacity duration-300"></video>
+                <div id="heroSlideVideoLoader" class="absolute inset-0 flex items-center justify-center bg-black/40 pointer-events-none">
+                  <span class="w-7 h-7 rounded-full border-2 border-white/30 border-t-white animate-spin"></span>
+                </div>
+                <div id="heroSlideVideoError" class="hidden absolute inset-0 flex flex-col items-center justify-center gap-2 bg-zinc-950/95 text-white p-5 text-center">
+                  <p class="text-xs font-semibold">Video tidak dapat diputar di browser ini</p>
+                  <p class="text-[11px] text-zinc-300 leading-relaxed">Untuk Google Chrome di Windows, gunakan video berformat <strong>MP4 (H.264)</strong> atau <strong>WebM</strong>.</p>
+                  <button type="button" onclick="moveHeroSlide(1)" class="mt-1 px-3 py-1.5 rounded-lg bg-white text-zinc-900 text-[11px] font-semibold">Lanjut ke Slide Berikutnya</button>
+                </div>
               </div>
-            </div>
-          `;
-          const vEl = document.getElementById('heroSlideVideo');
-          const errEl = document.getElementById('heroSlideVideoError');
-          if (vEl) {
-            vEl.addEventListener('error', () => {
-              if (errEl) errEl.classList.remove('hidden');
-            }, true);
-            vEl.muted = true;
-            try { vEl.load(); } catch (_) {}
-            const playPromise = vEl.play();
-            if (playPromise && typeof playPromise.catch === 'function') {
-              playPromise.catch(() => {
-                // Autoplay may be blocked by browser policy; user can click native Play button
+            `;
+            const vEl = document.getElementById('heroSlideVideo');
+            const loaderEl = document.getElementById('heroSlideVideoLoader');
+            const errEl = document.getElementById('heroSlideVideoError');
+            if (vEl) {
+              vEl.defaultMuted = true;
+              vEl.muted = true;
+              const revealVideo = () => {
+                vEl.classList.remove('opacity-0');
+                vEl.classList.add('opacity-100');
+                if (loaderEl) loaderEl.classList.add('hidden');
+              };
+              vEl.addEventListener('loadeddata', revealVideo, { once: true });
+              vEl.addEventListener('canplay', () => {
+                revealVideo();
+                if (vEl.paused) {
+                  const p = vEl.play();
+                  if (p && typeof p.catch === 'function') p.catch(() => {});
+                }
               });
+              vEl.addEventListener('waiting', () => {
+                if (loaderEl) loaderEl.classList.remove('hidden');
+              });
+              vEl.addEventListener('playing', () => {
+                revealVideo();
+              });
+              vEl.addEventListener('error', () => {
+                if (loaderEl) loaderEl.classList.add('hidden');
+                if (errEl) errEl.classList.remove('hidden');
+              }, true);
+              vEl.src = vInfo.url;
+              const playPromise = vEl.play();
+              if (playPromise && typeof playPromise.catch === 'function') {
+                playPromise.catch(() => {
+                  revealVideo();
+                });
+              }
             }
           }
         }
       } else {
+        if (prevVideo) {
+          try { prevVideo.pause(); prevVideo.removeAttribute('src'); prevVideo.load(); } catch (_) {}
+        }
         stage.innerHTML = `<img src="${slide.src}" alt="${slide.caption || 'NBS Studio'}" class="w-full h-full object-cover transition duration-500" />`;
       }
 
@@ -3995,19 +4035,39 @@
           indexed = [...indexed].sort((a, b) => (b.q?.score || 0) - (a.q?.score || 0));
         }
       }
+      const activeSlotObj = editorState.slots[editorState.activeSlot];
+      const activeSrc = activeSlotObj ? activeSlotObj.src : null;
       const visible = indexed.slice(0, folderRenderLimit);
-      let htmlOut = visible.map(({ src, idx, q }) => `
-        <div class="group relative shrink-0 snap-start w-20 sm:w-24 rounded-xl overflow-hidden border ${q && q.isBest ? 'border-amber-400 ring-1 ring-amber-300/60' : 'border-theme'} aspect-[3/4] bg-theme-surface-2">
+      let htmlOut = visible.map(({ src, idx, q }) => {
+        const isActivePhoto = Boolean(activeSrc && src === activeSrc);
+        const usedInSlots = [];
+        editorState.slots.forEach((sl, sIdx) => {
+          if (sl && sl.src === src) usedInSlots.push(sIdx + 1);
+        });
+        const isUsed = usedInSlots.length > 0;
+        const borderClass = isActivePhoto
+          ? 'border-[3px] border-[var(--accent)] ring-2 ring-[var(--accent)]/40 scale-[1.03] shadow-lg'
+          : (isUsed
+              ? 'border-2 border-emerald-500/80 ring-1 ring-emerald-400/30'
+              : (q && q.isBest ? 'border-amber-400 ring-1 ring-amber-300/60' : 'border-theme'));
+        return `
+        <div class="group relative shrink-0 snap-start w-20 sm:w-24 rounded-xl overflow-hidden border transition-all duration-150 ${borderClass} aspect-[3/4] bg-theme-surface-2">
           <button type="button" onclick="assignPhotoToActiveSlot(${idx})" class="w-full h-full block focus:outline-none" title="Klik untuk masukkan ke slot aktif">
-            <img src="${src}" loading="lazy" alt="Foto ${idx + 1}" class="w-full h-full object-cover group-hover:scale-105 transition duration-200" />
+            <img src="${src}" loading="lazy" alt="Foto ${idx + 1}" class="w-full h-full object-cover group-hover:scale-105 transition duration-200 ${isActivePhoto ? 'brightness-95' : ''}" />
           </button>
+          ${isActivePhoto ? `<div class="pointer-events-none absolute inset-0 bg-[var(--accent)]/15 flex items-center justify-center"><span class="w-7 h-7 rounded-full bg-[var(--accent)] text-white flex items-center justify-center shadow-md"><i data-lucide="check" class="w-4 h-4"></i></span></div>` : ''}
           <button type="button" onclick="event.stopPropagation(); openPhotoGallery(${idx})" aria-label="Lihat foto ${idx + 1} ukuran penuh" title="Lihat satu-satu (Galeri)" class="absolute top-1 right-1 w-7 h-7 rounded-full bg-black/65 hover:bg-black/85 text-white flex items-center justify-center shadow-sm backdrop-blur-sm transition">
             <i data-lucide="eye" class="w-3.5 h-3.5"></i>
           </button>
-          ${q && q.isBest ? `<span class="pointer-events-none absolute top-1 left-1 text-[9px] px-1.5 py-0.5 rounded-md bg-amber-500 text-white font-bold shadow-sm">★ Terbaik</span>` : ''}
-          <span class="pointer-events-none absolute bottom-1 right-1 text-[10px] px-1.5 py-0.5 rounded bg-black/60 text-white">#${idx + 1}</span>
+          ${isActivePhoto
+            ? `<span class="pointer-events-none absolute top-1 left-1 text-[9px] px-1.5 py-0.5 rounded-md bg-[var(--accent)] text-white font-bold shadow-sm">✓ Dipilih</span>`
+            : (isUsed
+                ? `<span class="pointer-events-none absolute top-1 left-1 text-[9px] px-1.5 py-0.5 rounded-md bg-emerald-600 text-white font-bold shadow-sm">Slot ${usedInSlots.join(',')}</span>`
+                : (q && q.isBest ? `<span class="pointer-events-none absolute top-1 left-1 text-[9px] px-1.5 py-0.5 rounded-md bg-amber-500 text-white font-bold shadow-sm">★ Terbaik</span>` : ''))}
+          <span class="pointer-events-none absolute bottom-1 right-1 text-[10px] px-1.5 py-0.5 rounded bg-black/65 text-white">#${idx + 1}</span>
         </div>
-      `).join('');
+      `;
+      }).join('');
       if (indexed.length > folderRenderLimit) {
         htmlOut += `
           <button type="button" onclick="loadMoreFolderPhotos()" class="shrink-0 w-24 rounded-xl border border-dashed border-theme bg-theme-surface-2 text-[11px] font-semibold px-2 text-center hover:border-[var(--accent)]">
@@ -4031,6 +4091,8 @@
       slot.panX = 0;
       slot.panY = 0;
       syncSlotTransformInputs();
+      renderCustomerPhotoFolder(booking.photos, true);
+      renderSlotSelectorButtons();
       renderCanvas();
     }
 
@@ -4070,6 +4132,8 @@
     function selectActiveSlot(idx) {
       editorState.activeSlot = idx;
       renderSlotSelectorButtons();
+      const booking = state.bookings.find(b => b.code === editorState.sessionCode);
+      if (booking && Array.isArray(booking.photos)) renderCustomerPhotoFolder(booking.photos, true);
     }
 
     function updateActiveSlotTransform() {
@@ -6173,11 +6237,8 @@
             </div>
             <p class="text-xs text-theme-muted">${b.packageName} • ${b.date} (${formatBookingTimeRange(b.time)} WITA) • ${b.paymentMethod} • <strong>${formatRp(b.total)}</strong></p>
             ${b.notes ? `<p class="text-[11px] px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 inline-block">📝 Catatan: ${escapeHtml(b.notes)}</p>` : ''}
-            <p class="text-xs text-theme-muted flex flex-wrap items-center gap-1.5">
-              <span>Folder: <strong class="text-[var(--text)]">${escapeHtml(getDriveFolderName(b))}</strong> (${getBookingPhotoCount(b)} foto)</span>
-              <button type="button" onclick="copyDriveFolderName('${b.code}')" class="px-2 py-0.5 rounded-md border border-theme bg-theme-surface-2 text-[10px] font-semibold hover:border-[var(--accent)]" title="Salin nama folder untuk Google Drive">Salin Nama Folder</button>
-              <button type="button" onclick="sendFolderCodeWa('${b.code}')" class="px-2 py-0.5 rounded-md border border-[#25D366] bg-[#25D366]/10 text-[#128C7E] text-[10px] font-semibold hover:bg-[#25D366]/20" title="Kirim kode folder ke WhatsApp Customer">Kirim WA Kode</button>
-              ${b.movedToDrive ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-semibold text-[10px]">✓ Drive (${b.movedAt || ''})</span>` : ''}
+            <p class="text-xs text-theme-muted">
+              Folder Foto: <strong>${getBookingPhotoCount(b)} foto terunggah</strong> <span class="text-[10px] opacity-75">(Tanpa Batas)</span>
             </p>
             <div id="uploadProgress-${b.code}" class="hidden pt-1 space-y-1">
               <div class="flex items-center justify-between text-[11px] font-semibold text-theme-accent">
@@ -6214,10 +6275,6 @@
               <input type="file" webkitdirectory directory multiple accept="image/*" onchange="uploadFolderPhotos('${b.code}', event)" class="hidden" />
             </label>
             ${getBookingPhotoCount(b) > 0 ? `
-              <button type="button" onclick="moveFolderToGoogleDrive('${b.code}')" class="px-3 py-2 rounded-xl border border-emerald-500 text-emerald-700 bg-emerald-50 text-xs font-semibold hover:bg-emerald-100 flex items-center gap-1.5" title="Unduh paket foto dan pindahkan ke Google Drive">
-                <i data-lucide="hard-drive-upload" class="w-3.5 h-3.5"></i>
-                <span>Pindahkan ke Google Drive</span>
-              </button>
               <button type="button" onclick="deleteBookingFolder('${b.code}')" class="px-3 py-2 rounded-xl border border-red-300 text-red-600 text-xs font-semibold hover:bg-red-50 flex items-center gap-1" title="Hapus isi folder foto yang sudah selesai">
                 <i data-lucide="folder-x" class="w-3.5 h-3.5"></i>
                 <span>Hapus Folder</span>
