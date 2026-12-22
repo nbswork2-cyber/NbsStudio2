@@ -301,6 +301,79 @@
       box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 26%, transparent);
     }
 
+    /* Payment Method Transition & Bank Instruction Animation */
+    .pay-method-card {
+      position: relative;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.24s ease,
+                  background-color 0.24s ease,
+                  box-shadow 0.28s ease;
+    }
+    .pay-method-card:hover {
+      border-color: color-mix(in srgb, var(--accent) 60%, var(--border));
+      transform: translateY(-1px);
+    }
+    input[name="paymentMethod"]:checked + .pay-method-card {
+      border-color: var(--accent) !important;
+      border-width: 2px !important;
+      background-color: color-mix(in srgb, var(--accent) 10%, var(--surface-2)) !important;
+      box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 22%, transparent);
+      transform: translateY(-2px);
+    }
+    .pay-method-check {
+      opacity: 0;
+      transform: scale(0.5) rotate(-15deg);
+      transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    input[name="paymentMethod"]:checked + .pay-method-card .pay-method-check {
+      opacity: 1;
+      transform: scale(1) rotate(0deg);
+    }
+    .pay-panel-collapse {
+      display: grid;
+      grid-template-rows: 1fr;
+      transition: grid-template-rows 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+      opacity: 1;
+    }
+    .pay-panel-collapse.is-updating {
+      opacity: 0;
+      transform: translateY(6px) scale(0.985);
+    }
+    .pay-panel-enter {
+      animation: paySlideReveal 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes paySlideReveal {
+      from {
+        opacity: 0;
+        transform: translateY(-8px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .pay-bank-row {
+      transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .pay-bank-row:hover {
+      border-color: var(--accent);
+      transform: translateX(2px);
+      box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 12%, transparent);
+    }
+    .owner-badge {
+      background: linear-gradient(135deg, #b8864b 0%, #d4a359 50%, #9c6e38 100%);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(184, 134, 75, 0.35);
+    }
+    .filter-swatch-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      flex-shrink: 0;
+      border: 1px solid rgba(0, 0, 0, 0.14);
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.35);
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -579,29 +652,48 @@
             <p id="promoFeedback" class="text-xs mt-1 text-theme-muted"></p>
           </div>
 
-          <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-theme-muted mb-1.5">Metode Pembayaran</label>
+          <div class="space-y-3">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-theme-muted">Metode Pembayaran</label>
             <div class="grid grid-cols-2 gap-3">
-              <label class="cursor-pointer">
-                <input type="radio" name="paymentMethod" value="Transfer" checked onchange="updatePaymentBox()" class="sr-only peer" />
-                <div class="p-3.5 rounded-xl border border-theme peer-checked:border-2 peer-checked:border-[var(--accent)] bg-theme-surface-2 flex items-center gap-2.5">
-                  <i data-lucide="landmark" class="w-4 h-4 text-theme-accent"></i>
-                  <span class="text-sm font-medium">Transfer Bank</span>
+              <label class="cursor-pointer block">
+                <input type="radio" name="paymentMethod" value="Transfer" checked onchange="updatePaymentBox()" class="sr-only" />
+                <div class="pay-method-card p-3.5 rounded-xl border border-theme bg-theme-surface-2 flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2.5">
+                    <i data-lucide="landmark" class="w-4 h-4 text-theme-accent shrink-0"></i>
+                    <div>
+                      <span class="text-sm font-semibold block leading-tight">Transfer Bank</span>
+                      <span class="text-[10px] text-theme-muted">BCA / BRI</span>
+                    </div>
+                  </div>
+                  <span class="pay-method-check w-5 h-5 rounded-full bg-theme-accent flex items-center justify-center shrink-0">
+                    <i data-lucide="check" class="w-3 h-3"></i>
+                  </span>
                 </div>
               </label>
-              <label class="cursor-pointer">
-                <input type="radio" name="paymentMethod" value="Cash" onchange="updatePaymentBox()" class="sr-only peer" />
-                <div class="p-3.5 rounded-xl border border-theme peer-checked:border-2 peer-checked:border-[var(--accent)] bg-theme-surface-2 flex items-center gap-2.5">
-                  <i data-lucide="banknote" class="w-4 h-4 text-theme-accent"></i>
-                  <span class="text-sm font-medium">Cash (Di Studio)</span>
+              <label class="cursor-pointer block">
+                <input type="radio" name="paymentMethod" value="Cash" onchange="updatePaymentBox()" class="sr-only" />
+                <div class="pay-method-card p-3.5 rounded-xl border border-theme bg-theme-surface-2 flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2.5">
+                    <i data-lucide="banknote" class="w-4 h-4 text-theme-accent shrink-0"></i>
+                    <div>
+                      <span class="text-sm font-semibold block leading-tight">Cash (Di Studio)</span>
+                      <span class="text-[10px] text-theme-muted">Bayar di kasir</span>
+                    </div>
+                  </div>
+                  <span class="pay-method-check w-5 h-5 rounded-full bg-theme-accent flex items-center justify-center shrink-0">
+                    <i data-lucide="check" class="w-3 h-3"></i>
+                  </span>
                 </div>
               </label>
             </div>
+
+            <!-- Inline Animated Payment Instruction Panel (muncul tepat sebelum tombol booking & WA) -->
+            <div id="inlinePaymentInstruction" class="pay-panel-collapse overflow-hidden"></div>
           </div>
 
-          <button type="submit" class="w-full bg-theme-accent py-3.5 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition">
+          <button type="submit" id="bookingSubmitBtn" class="w-full bg-theme-accent py-3.5 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition">
             <i data-lucide="send" class="w-4 h-4"></i>
-            <span>Buat Booking &amp; Kirim Bukti ke WA</span>
+            <span id="bookingSubmitLabel">Buat Booking &amp; Kirim Booking ke WhatsApp</span>
           </button>
         </form>
 
@@ -1108,8 +1200,8 @@
           <div class="w-12 h-12 rounded-2xl bg-theme-accent-soft mx-auto flex items-center justify-center">
             <i data-lucide="shield" class="w-6 h-6"></i>
           </div>
-          <h1 class="font-serif-display text-2xl font-bold">Login Admin NBS Studio</h1>
-          <p class="text-xs text-theme-muted">Kelola antrian print, upload folder foto customer, harga paket, diskon, dan tema website.</p>
+          <h1 class="font-serif-display text-2xl font-bold">Login Admin &amp; Pemilik</h1>
+          <p class="text-xs text-theme-muted">Masuk menggunakan akun Pemilik Website, Admin, atau Karyawan untuk mengelola NBS Studio.</p>
         </div>
 
         <form onsubmit="loginAdmin(event)" class="space-y-3.5">
@@ -1130,8 +1222,11 @@
       <div id="adminDashboard" class="hidden space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 class="font-serif-display text-2xl sm:text-3xl font-bold">Dashboard Admin</h1>
-            <p class="text-xs text-theme-muted">Masuk sebagai <strong>Admin NBS Studio</strong></p>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 id="adminDashboardTitle" class="font-serif-display text-2xl sm:text-3xl font-bold">Dashboard Admin</h1>
+              <span id="adminRoleBadge" class="text-[10px] px-2.5 py-0.5 rounded-full bg-theme-accent-soft font-bold uppercase tracking-wider">Admin</span>
+            </div>
+            <p id="adminActiveUserInfo" class="text-xs text-theme-muted mt-0.5">Masuk sebagai <strong>Admin NBS Studio</strong></p>
           </div>
           <button type="button" onclick="logoutAdmin()" class="px-4 py-2 rounded-xl border border-theme text-xs font-semibold hover:bg-theme-surface-2 flex items-center gap-1.5">
             <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
@@ -1150,6 +1245,10 @@
           <button type="button" data-atab="packages" onclick="switchAdminTab('packages')" class="atab-btn px-4 py-2 rounded-xl text-xs font-semibold bg-theme-surface-2">Paket &amp; Harga</button>
           <button type="button" data-atab="discounts" onclick="switchAdminTab('discounts')" class="atab-btn px-4 py-2 rounded-xl text-xs font-semibold bg-theme-surface-2">Diskon &amp; Promo</button>
           <button type="button" data-atab="settings" onclick="switchAdminTab('settings')" class="atab-btn px-4 py-2 rounded-xl text-xs font-semibold bg-theme-surface-2">Tema, Tulisan &amp; Canva</button>
+          <button type="button" id="ownerTabBtn" data-atab="owner" onclick="switchAdminTab('owner')" class="atab-btn hidden px-4 py-2 rounded-xl text-xs font-semibold owner-badge flex items-center gap-1.5">
+            <i data-lucide="crown" class="w-3.5 h-3.5"></i>
+            <span>Pemilik &amp; Akun</span>
+          </button>
         </div>
 
         <!-- Admin Tab 1: Antrian Print -->
@@ -1178,16 +1277,43 @@
 
         <!-- Admin Tab 2: Bookings & Photo Folder Upload -->
         <div id="atab-bookings" class="hidden space-y-4">
-          <form onsubmit="createAdminWalkinSession(event)" class="card-elevated p-4 sm:p-5 flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
-            <div class="flex-1">
-              <label class="block text-xs font-semibold text-theme-muted mb-1">Buat Folder &amp; Kode Akses Baru (Walk-in / Manual)</label>
-              <input type="text" id="walkinName" required placeholder="Nama Customer" class="input-field text-xs" />
+          <form onsubmit="createAdminWalkinSession(event)" class="card-elevated p-4 sm:p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label class="text-xs font-bold flex items-center gap-1.5">
+                <i data-lucide="folder-plus" class="w-4 h-4 text-theme-accent"></i>
+                <span>Buat Folder &amp; Kode Akses Baru (Walk-in / Manual)</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 text-[11px] font-medium text-theme-muted cursor-pointer">
+                <input type="checkbox" id="autoOpenDriveCheckbox" onchange="toggleAutoOpenDrive(this.checked)" class="rounded accent-[var(--accent)]" />
+                <span>Otomatis buka &amp; kirim ke Google Drive saat foto masuk</span>
+              </label>
             </div>
-            <div class="sm:w-52">
-              <label class="block text-xs font-semibold text-theme-muted mb-1">Paket</label>
-              <select id="walkinPkg" class="input-field text-xs"></select>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+              <div class="sm:col-span-4">
+                <label class="block text-[11px] font-semibold text-theme-muted mb-1">Nama Customer</label>
+                <input type="text" id="walkinName" required placeholder="Nama Customer" class="input-field text-xs" />
+              </div>
+              <div class="sm:col-span-3">
+                <label class="block text-[11px] font-semibold text-theme-muted mb-1">Paket</label>
+                <select id="walkinPkg" onchange="syncWalkinPriceFromPkg()" class="input-field text-xs"></select>
+              </div>
+              <div class="sm:col-span-3">
+                <label class="block text-[11px] font-semibold text-theme-muted mb-1">Harga Folder (Rp)</label>
+                <input type="number" id="walkinPrice" required min="0" step="1000" placeholder="Contoh: 50000" class="input-field text-xs font-semibold" />
+              </div>
+              <div class="sm:col-span-2">
+                <button type="submit" class="w-full bg-theme-accent px-4 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap">+ Buat Folder</button>
+              </div>
             </div>
-            <button type="submit" class="bg-theme-accent px-4 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap">+ Buat Kode Acak</button>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+              <div class="sm:col-span-8">
+                <input type="url" id="walkinDriveUrl" placeholder="Link folder Google Drive khusus customer ini (opsional — kosongkan untuk pakai Drive utama studio)" class="input-field text-[11px]" />
+              </div>
+              <div class="sm:col-span-4 text-[11px] text-theme-muted flex items-center gap-1.5">
+                <i data-lucide="hard-drive" class="w-3.5 h-3.5 text-emerald-600 shrink-0"></i>
+                <span class="truncate" id="walkinDriveActiveLabel">Drive utama studio aktif</span>
+              </div>
+            </div>
           </form>
           <div id="adminBookingsList" class="space-y-3"></div>
         </div>
@@ -1460,6 +1586,117 @@
             </form>
           </div>
         </div>
+
+        <!-- Admin Tab: Pemilik Website & Manajemen Akun Karyawan (Khusus Owner) -->
+        <div id="atab-owner" class="hidden space-y-6">
+          <div class="card-elevated p-5 sm:p-6 border-2 border-[var(--accent)]/40 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-2xl owner-badge flex items-center justify-center shrink-0">
+                <i data-lucide="crown" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <h2 class="font-serif-display text-xl font-bold">Panel Pemilik Website</h2>
+                <p class="text-xs text-theme-muted">Kontrol penuh akun karyawan, ringkasan performa studio, pengaturan inti, backup data, &amp; log aktivitas.</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="exportAdminDataJSON()" class="px-3.5 py-2 rounded-xl border border-theme bg-theme-surface-2 hover:border-[var(--accent)] text-xs font-semibold flex items-center gap-1.5">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span>Backup Data (JSON)</span>
+              </button>
+              <label class="cursor-pointer px-3.5 py-2 rounded-xl border border-theme bg-theme-surface-2 hover:border-[var(--accent)] text-xs font-semibold flex items-center gap-1.5">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                <span>Pulihkan Backup</span>
+                <input type="file" accept="application/json,.json" onchange="importAdminDataJSON(event)" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Executive Analytics Cards -->
+          <div id="ownerAnalyticsGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- Tambah Akun Karyawan / Admin -->
+            <form onsubmit="addStaffAccount(event)" class="lg:col-span-5 card-elevated p-5 sm:p-6 space-y-3.5">
+              <div class="flex items-center gap-2">
+                <i data-lucide="user-plus" class="w-4 h-4 text-theme-accent"></i>
+                <h3 class="font-semibold text-base">Tambah Akun Karyawan / Admin</h3>
+              </div>
+              <p class="text-xs text-theme-muted">Buat akun baru untuk karyawan studio agar bisa login tanpa menggunakan password pemilik.</p>
+              <div>
+                <label class="block text-[11px] font-semibold text-theme-muted mb-1">Nama Lengkap</label>
+                <input type="text" id="newStaffName" required placeholder="Contoh: Budi (Kasir / Operator)" class="input-field text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-theme-muted mb-1">Username / Email Login</label>
+                <input type="text" id="newStaffUser" required placeholder="Contoh: budi@nbsstudio.com" class="input-field text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-theme-muted mb-1">Password</label>
+                <input type="text" id="newStaffPass" required minlength="4" placeholder="Minimal 4 karakter" class="input-field text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-theme-muted mb-1">Hak Akses (Role)</label>
+                <select id="newStaffRole" class="input-field text-xs">
+                  <option value="staff">Karyawan (Antrian Print &amp; Folder Foto)</option>
+                  <option value="admin">Admin (Semua Menu kecuali Akun Pemilik)</option>
+                </select>
+              </div>
+              <button type="submit" class="w-full bg-theme-accent py-2.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5">
+                <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+                <span>Buat Akun Karyawan</span>
+              </button>
+            </form>
+
+            <!-- Daftar Semua Akun -->
+            <div class="lg:col-span-7 card-elevated p-5 sm:p-6 space-y-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <i data-lucide="users" class="w-4 h-4 text-theme-accent"></i>
+                  <h3 class="font-semibold text-base">Daftar Akun Studio</h3>
+                </div>
+                <span id="ownerAccountsCount" class="text-[11px] px-2.5 py-0.5 rounded-full bg-theme-accent-soft font-semibold">0 akun</span>
+              </div>
+              <div id="ownerAccountsList" class="space-y-2.5 max-h-96 overflow-y-auto pr-1"></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- Pengaturan Inti Studio (WhatsApp & Info) -->
+            <form onsubmit="saveOwnerStudioConfig(event)" class="lg:col-span-5 card-elevated p-5 sm:p-6 space-y-3.5">
+              <div class="flex items-center gap-2">
+                <i data-lucide="sliders-horizontal" class="w-4 h-4 text-theme-accent"></i>
+                <h3 class="font-semibold text-base">Pengaturan Penting Website</h3>
+              </div>
+              <p class="text-xs text-theme-muted">Perubahan nomor WhatsApp di sini langsung berlaku pada tujuan konfirmasi booking customer.</p>
+              <div>
+                <label class="block text-[11px] font-semibold text-theme-muted mb-1">Nomor WhatsApp Admin (Format: 628...)</label>
+                <input type="text" id="ownerWaNumber" placeholder="6285284368044" class="input-field text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-theme-muted mb-1">Link Google Drive Utama Studio</label>
+                <input type="url" id="ownerDriveRootUrl" placeholder="https://drive.google.com/drive/folders/..." class="input-field text-xs" />
+              </div>
+              <label class="inline-flex items-center gap-2 text-xs font-medium cursor-pointer pt-1">
+                <input type="checkbox" id="ownerAutoDriveToggle" class="rounded accent-[var(--accent)]" />
+                <span>Otomatis buka &amp; arahkan foto ke Google Drive setelah diunggah</span>
+              </label>
+              <button type="submit" class="w-full bg-theme-accent py-2.5 rounded-xl text-xs font-semibold">Simpan Pengaturan Inti</button>
+            </form>
+
+            <!-- Log Aktivitas Terbaru -->
+            <div class="lg:col-span-7 card-elevated p-5 sm:p-6 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <i data-lucide="history" class="w-4 h-4 text-theme-accent"></i>
+                  <h3 class="font-semibold text-base">Riwayat Aktivitas Studio</h3>
+                </div>
+                <button type="button" onclick="clearActivityLogs()" class="text-[11px] font-semibold text-theme-muted hover:text-red-600">Bersihkan Log</button>
+              </div>
+              <div id="ownerActivityLogList" class="space-y-2 max-h-72 overflow-y-auto pr-1 text-xs"></div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -1613,20 +1850,30 @@
     };
 
     const FILTERS = [
-      { id: 'none', name: 'Normal', css: 'none' },
-      { id: 'warm', name: 'Warm Glow', css: 'sepia(0.22) saturate(1.25) brightness(1.04)' },
-      { id: 'golden', name: 'Golden Hour', css: 'sepia(0.32) saturate(1.38) brightness(1.06) contrast(1.05)' },
-      { id: 'korean', name: 'Korean Clean', css: 'brightness(1.1) contrast(0.94) saturate(1.05)' },
-      { id: 'fujifilm', name: 'Fujifilm Pro', css: 'contrast(1.12) saturate(1.22) hue-rotate(-5deg)' },
-      { id: 'creamy', name: 'Creamy Matte', css: 'brightness(1.06) contrast(0.88) sepia(0.15)' },
-      { id: 'vintage', name: 'Vintage Film', css: 'sepia(0.45) contrast(1.08) brightness(0.95)' },
-      { id: 'moody', name: 'Moody Aesthetic', css: 'brightness(0.88) contrast(1.24) saturate(0.82)' },
-      { id: 'bw', name: 'B&W Classic', css: 'grayscale(1) contrast(1.15)' },
-      { id: 'noir', name: 'Noir Studio', css: 'grayscale(1) contrast(1.38) brightness(0.92)' },
-      { id: 'cool', name: 'Cool Breeze', css: 'hue-rotate(-12deg) saturate(1.1) brightness(1.03)' },
-      { id: 'pastel', name: 'Soft Pastel', css: 'brightness(1.08) contrast(0.92) saturate(0.9)' },
-      { id: 'pop', name: 'Vibrant Pop', css: 'contrast(1.18) saturate(1.35)' },
-      { id: 'retro', name: 'Sepia Retro', css: 'sepia(0.75) contrast(1.05)' }
+      { id: 'none', name: 'Normal', swatch: 'linear-gradient(135deg,#e5e7eb,#9ca3af)', css: 'none' },
+      { id: 'softglow', name: 'Soft Glow', swatch: 'linear-gradient(135deg,#fff5eb,#f5d7c3)', css: 'brightness(1.08) contrast(0.92) saturate(1.06)' },
+      { id: 'kodak', name: 'Kodak Portra', swatch: 'linear-gradient(135deg,#f3d1a5,#c98a5b)', css: 'sepia(0.18) saturate(1.16) contrast(1.04) brightness(1.05)' },
+      { id: 'velvet', name: 'Velvet Cream', swatch: 'linear-gradient(135deg,#f7efe3,#cbb89d)', css: 'brightness(1.04) contrast(0.9) sepia(0.18)' },
+      { id: 'rosy', name: 'Rosy Blush', swatch: 'linear-gradient(135deg,#fbd5dc,#d98aa0)', css: 'brightness(1.06) saturate(1.1) hue-rotate(-8deg)' },
+      { id: 'editorial', name: 'Editorial Chic', swatch: 'linear-gradient(135deg,#d6d3d1,#57534e)', css: 'contrast(1.14) saturate(0.9) brightness(1.02)' },
+      { id: 'espresso', name: 'Espresso Tone', swatch: 'linear-gradient(135deg,#9c7054,#4a3222)', css: 'sepia(0.35) contrast(1.12) brightness(0.94)' },
+      { id: 'alabaster', name: 'Alabaster White', swatch: 'linear-gradient(135deg,#ffffff,#e2e8f0)', css: 'brightness(1.12) contrast(0.96) saturate(0.92)' },
+      { id: 'champagne', name: 'Champagne Gold', swatch: 'linear-gradient(135deg,#f3e5ab,#b8864b)', css: 'sepia(0.26) brightness(1.06) contrast(1.06) saturate(1.18)' },
+      { id: 'cinematic', name: 'Cinema Teal', swatch: 'linear-gradient(135deg,#5fa3a6,#d99a6c)', css: 'contrast(1.16) saturate(1.12) hue-rotate(-10deg)' },
+      { id: 'filmgrain', name: 'Mono Silver', swatch: 'linear-gradient(135deg,#e2e8f0,#64748b)', css: 'grayscale(1) contrast(1.08) brightness(1.05)' },
+      { id: 'warm', name: 'Warm Glow', swatch: 'linear-gradient(135deg,#fcd39d,#e08b4f)', css: 'sepia(0.22) saturate(1.25) brightness(1.04)' },
+      { id: 'golden', name: 'Golden Hour', swatch: 'linear-gradient(135deg,#fbbf24,#b45309)', css: 'sepia(0.32) saturate(1.38) brightness(1.06) contrast(1.05)' },
+      { id: 'korean', name: 'Korean Clean', swatch: 'linear-gradient(135deg,#f8fafc,#dbeafe)', css: 'brightness(1.1) contrast(0.94) saturate(1.05)' },
+      { id: 'fujifilm', name: 'Fujifilm Pro', swatch: 'linear-gradient(135deg,#86efac,#3b82f6)', css: 'contrast(1.12) saturate(1.22) hue-rotate(-5deg)' },
+      { id: 'creamy', name: 'Creamy Matte', swatch: 'linear-gradient(135deg,#fef3c7,#d6c6b2)', css: 'brightness(1.06) contrast(0.88) sepia(0.15)' },
+      { id: 'vintage', name: 'Vintage Film', swatch: 'linear-gradient(135deg,#d6b98c,#7c5f3f)', css: 'sepia(0.45) contrast(1.08) brightness(0.95)' },
+      { id: 'moody', name: 'Moody Aesthetic', swatch: 'linear-gradient(135deg,#475569,#1e293b)', css: 'brightness(0.88) contrast(1.24) saturate(0.82)' },
+      { id: 'bw', name: 'B&W Classic', swatch: 'linear-gradient(135deg,#cbd5e1,#18181b)', css: 'grayscale(1) contrast(1.15)' },
+      { id: 'noir', name: 'Noir Studio', swatch: 'linear-gradient(135deg,#52525b,#09090b)', css: 'grayscale(1) contrast(1.38) brightness(0.92)' },
+      { id: 'cool', name: 'Cool Breeze', swatch: 'linear-gradient(135deg,#bfdbfe,#60a5fa)', css: 'hue-rotate(-12deg) saturate(1.1) brightness(1.03)' },
+      { id: 'pastel', name: 'Soft Pastel', swatch: 'linear-gradient(135deg,#fbcfe8,#ddd6fe)', css: 'brightness(1.08) contrast(0.92) saturate(0.9)' },
+      { id: 'pop', name: 'Vibrant Pop', swatch: 'linear-gradient(135deg,#fb7185,#f59e0b)', css: 'contrast(1.18) saturate(1.35)' },
+      { id: 'retro', name: 'Sepia Retro', swatch: 'linear-gradient(135deg,#d4a373,#6c4f3d)', css: 'sepia(0.75) contrast(1.05)' }
     ];
 
     const EMOJIS = ['❤️', '✨', '📸', '🎓', '🌸', '🦋', '🔥', '😎', '🎀', '🥂', '⭐', '💫', '🫶', '🎉', '💐', '👑', '🤍', '🧸'];
@@ -1681,9 +1928,33 @@
       heroTitle: DEFAULT_HERO_TITLE,
       heroSubtitle: DEFAULT_HERO_SUBTITLE,
       cloudSyncUrl: 'https://nbswork2-69e59-default-rtdb.asia-southeast1.firebasedatabase.app',
+      studioWaNumber: '6285284368044',
+      autoOpenDriveOnUpload: true,
+      staffAccounts: [],
+      activityLogs: [],
+      currentUser: null,
       updatedAt: 0,
       isAdminLoggedIn: false,
       ...(EMBEDDED_STATE || {})
+    };
+
+    const OWNER_ACCOUNT = {
+      id: 'owner-primary',
+      name: 'Masriansyah (Pemilik)',
+      username: 'masriansyah12@gmail.com',
+      password: 'joker123',
+      role: 'owner',
+      active: true,
+      protected: true
+    };
+    const DEFAULT_ADMIN_ACCOUNT = {
+      id: 'admin-default',
+      name: 'Admin Utama NBS Studio',
+      username: 'nbswork2@gmail.com',
+      password: 'Samarinda2026',
+      role: 'admin',
+      active: true,
+      protected: true
     };
 
     let currentHeroSlide = 0;
@@ -3053,41 +3324,130 @@
       document.getElementById('sumPkgName').textContent = pkg.name;
       document.getElementById('sumPkgPrice').textContent = formatRp(pkg.price);
       document.getElementById('sumDiscount').textContent = '- ' + formatRp(amount);
-      document.getElementById('sumTotal').textContent = formatRp(Math.max(0, pkg.price - amount));
+      const totalVal = Math.max(0, pkg.price - amount);
+      document.getElementById('sumTotal').textContent = formatRp(totalVal);
+      const inlineTotalEl = document.getElementById('inlinePayTotal');
+      if (inlineTotalEl) inlineTotalEl.textContent = formatRp(totalVal);
+    }
+
+    function copyBankAccountNumber(num, bankName) {
+      const clean = String(num || '').trim();
+      const notify = () => showToast(`Nomor rekening ${bankName} (${clean}) disalin!`, 'success');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(clean).then(notify).catch(() => { fallbackCopy(clean); notify(); });
+      } else {
+        fallbackCopy(clean);
+        notify();
+      }
     }
 
     function updatePaymentBox() {
       const method = document.querySelector('input[name="paymentMethod"]:checked')?.value || 'Transfer';
       const box = document.getElementById('paymentDetailBox');
-      if (method === 'Transfer') {
-        const drvInput = document.getElementById('adminDriveRootUrl');
-      if (drvInput) drvInput.value = state.googleDriveRootUrl || 'https://drive.google.com/drive/my-drive';
+      const inlineBox = document.getElementById('inlinePaymentInstruction');
+      const submitLabel = document.getElementById('bookingSubmitLabel');
+      const sumTotalText = document.getElementById('sumTotal')?.textContent || 'Rp 0';
       const banks = (state.bankAccounts && state.bankAccounts.length) ? state.bankAccounts : DEFAULT_BANKS;
-        const bankRows = banks
-          .filter(b => b.bank && b.number)
-          .map(b => `<p><strong>${b.bank}:</strong> ${b.number} a.n. ${b.holder || 'NBS Studio'}</p>`)
-          .join('');
-        box.innerHTML = `
-          <div class="flex items-center gap-2 text-sm font-semibold">
-            <i data-lucide="landmark" class="w-4 h-4 text-theme-accent"></i>
-            <span>Instruksi Transfer Bank</span>
-          </div>
-          <div class="p-3.5 rounded-xl bg-theme-surface-2 text-xs space-y-1.5">
-            ${bankRows}
-            <p class="text-theme-muted pt-1">Setelah transfer, klik tombol booking untuk mengirim bukti transfer langsung ke WhatsApp Admin.</p>
-          </div>
-        `;
+      const validBanks = banks.filter(b => b.bank && b.number);
+
+      if (method === 'Transfer') {
+        const bankCardsHtml = validBanks.map(b => {
+          const safeNum = escapeHtml(b.number).replace(/'/g, "\\'");
+          const safeBank = escapeHtml(b.bank).replace(/'/g, "\\'");
+          return `
+            <div class="pay-bank-row p-3 rounded-xl bg-theme-surface border border-theme flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-theme-accent">${escapeHtml(b.bank)}</p>
+                <p class="text-sm font-bold tracking-wide truncate">${escapeHtml(b.number)}</p>
+                <p class="text-[11px] text-theme-muted">a.n. ${escapeHtml(b.holder || 'NBS Studio')}</p>
+              </div>
+              <button type="button" onclick="copyBankAccountNumber('${safeNum}', '${safeBank}')" class="px-2.5 py-1.5 rounded-lg border border-theme bg-theme-surface-2 hover:border-[var(--accent)] text-[11px] font-semibold shrink-0 flex items-center gap-1">
+                <i data-lucide="copy" class="w-3 h-3"></i>
+                <span>Salin</span>
+              </button>
+            </div>
+          `;
+        }).join('');
+
+        if (inlineBox) {
+          inlineBox.innerHTML = `
+            <div class="pay-panel-enter rounded-2xl border-2 border-[var(--accent)]/40 bg-theme-accent-soft/60 p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="w-7 h-7 rounded-lg bg-theme-accent flex items-center justify-center shrink-0">
+                    <i data-lucide="landmark" class="w-4 h-4"></i>
+                  </span>
+                  <div>
+                    <h4 class="text-xs sm:text-sm font-bold leading-tight">Instruksi Transfer Bank</h4>
+                    <p class="text-[10px] text-theme-muted">Selesaikan transfer sebelum kirim booking ke WhatsApp</p>
+                  </div>
+                </div>
+                <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-theme-surface border border-theme">Total: <span id="inlinePayTotal" class="text-theme-accent">${escapeHtml(sumTotalText)}</span></span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                ${bankCardsHtml}
+              </div>
+              <ol class="text-[11px] text-theme-muted space-y-1 pl-4 list-decimal">
+                <li>Transfer tepat sesuai nominal total bayar ke salah satu rekening di atas.</li>
+                <li>Simpan screenshot / bukti transfer Anda.</li>
+                <li>Klik tombol <strong>Buat Booking &amp; Kirim ke WhatsApp</strong> di bawah untuk melampirkan bukti.</li>
+              </ol>
+            </div>
+          `;
+        }
+
+        if (box) {
+          const bankRows = validBanks
+            .map(b => `<p><strong>${escapeHtml(b.bank)}:</strong> ${escapeHtml(b.number)} a.n. ${escapeHtml(b.holder || 'NBS Studio')}</p>`)
+            .join('');
+          box.innerHTML = `
+            <div class="pay-panel-enter space-y-3">
+              <div class="flex items-center gap-2 text-sm font-semibold">
+                <i data-lucide="landmark" class="w-4 h-4 text-theme-accent"></i>
+                <span>Ringkasan Transfer Bank</span>
+              </div>
+              <div class="p-3.5 rounded-xl bg-theme-surface-2 text-xs space-y-1.5">
+                ${bankRows}
+                <p class="text-theme-muted pt-1">Pastikan nominal sesuai total bayar, lalu kirim bukti transfer ke WhatsApp Admin.</p>
+              </div>
+            </div>
+          `;
+        }
+        if (submitLabel) submitLabel.textContent = 'Buat Booking & Kirim Bukti Transfer ke WhatsApp';
       } else {
-        box.innerHTML = `
-          <div class="flex items-center gap-2 text-sm font-semibold">
-            <i data-lucide="banknote" class="w-4 h-4 text-theme-accent"></i>
-            <span>Pembayaran Cash di Studio</span>
-          </div>
-          <div class="p-3.5 rounded-xl bg-theme-surface-2 text-xs space-y-1.5">
-            <p><strong>Bayar Tunai di Kasir:</strong> Jalan Juanda Nordu Bakes Samarinda Lantai 2.</p>
-            <p class="text-theme-muted">Lakukan pembayaran tunai saat tiba di studio sebelum sesi foto dimulai, dan tetap kirim konfirmasi jadwal booking Anda ke WhatsApp Admin.</p>
-          </div>
-        `;
+        if (inlineBox) {
+          inlineBox.innerHTML = `
+            <div class="pay-panel-enter rounded-2xl border border-theme bg-theme-surface-2 p-4 space-y-2.5">
+              <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                  <i data-lucide="banknote" class="w-4 h-4"></i>
+                </span>
+                <div>
+                  <h4 class="text-xs sm:text-sm font-bold leading-tight">Instruksi Bayar Cash (Di Studio)</h4>
+                  <p class="text-[10px] text-theme-muted">Tanpa perlu transfer terlebih dahulu</p>
+                </div>
+              </div>
+              <p class="text-xs text-theme-muted leading-relaxed">
+                Lakukan pembayaran tunai di kasir <strong>Jalan Juanda Nordu Bakes Samarinda Lantai 2</strong> sebelum sesi foto dimulai. Tetap klik tombol di bawah untuk mengonfirmasi jadwal booking Anda via WhatsApp.
+              </p>
+            </div>
+          `;
+        }
+        if (box) {
+          box.innerHTML = `
+            <div class="pay-panel-enter space-y-3">
+              <div class="flex items-center gap-2 text-sm font-semibold">
+                <i data-lucide="banknote" class="w-4 h-4 text-theme-accent"></i>
+                <span>Pembayaran Cash di Studio</span>
+              </div>
+              <div class="p-3.5 rounded-xl bg-theme-surface-2 text-xs space-y-1.5">
+                <p><strong>Bayar Tunai di Kasir:</strong> Jalan Juanda Nordu Bakes Samarinda Lantai 2.</p>
+                <p class="text-theme-muted">Lakukan pembayaran tunai saat tiba di studio sebelum sesi foto dimulai, dan kirim konfirmasi jadwal ke WhatsApp Admin.</p>
+              </div>
+            </div>
+          `;
+        }
+        if (submitLabel) submitLabel.textContent = 'Buat Booking & Konfirmasi ke WhatsApp';
       }
       lucide.createIcons();
     }
@@ -3148,7 +3508,8 @@
 
       document.getElementById('modalBookingCode').textContent = code;
       document.getElementById('modalBookingDetail').textContent = `${name} • ${pkg.name} • ${date} (${formattedTime} WITA) • ${formatRp(total)}`;
-      document.getElementById('modalWaLink').href = `https://wa.me/6285284368044?text=${waText}`;
+      const activeWa = String(state.studioWaNumber || '6285284368044').replace(/[^0-9]/g, '') || '6285284368044';
+      document.getElementById('modalWaLink').href = `https://wa.me/${activeWa}?text=${waText}`;
       document.getElementById('bookingModal').classList.remove('hidden');
       document.getElementById('bookingForm').reset();
       renderBookingPage();
@@ -3688,8 +4049,9 @@
       document.getElementById('filterButtonsGrid').innerHTML = FILTERS.map(f => {
         const isActive = f.id === currentFilter;
         return `
-        <button type="button" onclick="applyFilter('${f.id}')" class="p-2.5 rounded-xl border text-xs text-left transition ${isActive ? 'border-[var(--accent)] bg-theme-accent-soft font-semibold' : 'border-theme bg-theme-surface-2 hover:border-[var(--accent)] font-medium'}">
-          ${f.name}
+        <button type="button" onclick="applyFilter('${f.id}')" class="p-2.5 rounded-xl border text-xs text-left transition flex items-center gap-2 ${isActive ? 'border-[var(--accent)] bg-theme-accent-soft font-semibold shadow-sm' : 'border-theme bg-theme-surface-2 hover:border-[var(--accent)] font-medium'}">
+          <span class="filter-swatch-dot" style="background:${f.swatch || '#cbd5e1'}"></span>
+          <span class="truncate">${f.name}</span>
         </button>
       `;
       }).join('');
@@ -4121,7 +4483,45 @@
 
       for (let i = 0; i < d.length; i += 4) {
         let r = d[i], g = d[i + 1], b = d[i + 2];
-        if (filterId === 'bw') {
+        if (filterId === 'softglow') {
+          r = clamp(r * 1.04 + 14); g = clamp(g * 1.03 + 12); b = clamp(b * 1.01 + 10);
+          r = clamp((r - 128) * 0.92 + 128); g = clamp((g - 128) * 0.92 + 128); b = clamp((b - 128) * 0.92 + 128);
+        } else if (filterId === 'kodak') {
+          r = clamp((r - 128) * 1.05 + 132);
+          g = clamp((g - 128) * 1.03 + 129);
+          b = clamp((b - 128) * 0.98 + 122);
+          r = clamp(r * 1.06 + 5); b = clamp(b * 0.94 + 3);
+        } else if (filterId === 'velvet') {
+          r = clamp(r * 0.94 + 20); g = clamp(g * 0.92 + 17); b = clamp(b * 0.86 + 14);
+        } else if (filterId === 'rosy') {
+          r = clamp(r * 1.08 + 12); g = clamp(g * 1.0 + 6); b = clamp(b * 1.04 + 10);
+        } else if (filterId === 'editorial') {
+          const avg = (r + g + b) / 3;
+          r = clamp(((r - avg) * 0.86 + avg - 128) * 1.14 + 130);
+          g = clamp(((g - avg) * 0.86 + avg - 128) * 1.14 + 130);
+          b = clamp(((b - avg) * 0.86 + avg - 128) * 1.14 + 131);
+        } else if (filterId === 'espresso') {
+          r = clamp(r * 1.02 + 8); g = clamp(g * 0.90 + 2); b = clamp(b * 0.78);
+          r = clamp((r - 128) * 1.1 + 124); g = clamp((g - 128) * 1.1 + 120); b = clamp((b - 128) * 1.1 + 116);
+        } else if (filterId === 'alabaster') {
+          const avg = (r + g + b) / 3;
+          r = clamp(((r - avg) * 0.9 + avg) * 1.06 + 14);
+          g = clamp(((g - avg) * 0.9 + avg) * 1.06 + 15);
+          b = clamp(((b - avg) * 0.9 + avg) * 1.07 + 16);
+        } else if (filterId === 'champagne') {
+          r = clamp(r * 1.12 + 12); g = clamp(g * 1.05 + 8); b = clamp(b * 0.86 + 2);
+        } else if (filterId === 'cinematic') {
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          if (lum < 128) {
+            r = clamp(r * 0.9); g = clamp(g * 1.02 + 4); b = clamp(b * 1.1 + 10);
+          } else {
+            r = clamp(r * 1.08 + 6); g = clamp(g * 1.02 + 2); b = clamp(b * 0.92);
+          }
+          r = clamp((r - 128) * 1.12 + 128); g = clamp((g - 128) * 1.12 + 128); b = clamp((b - 128) * 1.12 + 128);
+        } else if (filterId === 'filmgrain') {
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          r = g = b = clamp((lum - 128) * 1.06 + 136);
+        } else if (filterId === 'bw') {
           const lum = 0.299 * r + 0.587 * g + 0.114 * b;
           r = g = b = clamp((lum - 128) * 1.15 + 128);
         } else if (filterId === 'noir') {
@@ -4604,53 +5004,133 @@
     }
 
     // ==================== ADMIN PANEL ====================
+    function getAllAccounts() {
+      const staff = Array.isArray(state.staffAccounts) ? state.staffAccounts : [];
+      return [OWNER_ACCOUNT, DEFAULT_ADMIN_ACCOUNT, ...staff];
+    }
+
+    function getCurrentRole() {
+      if (!state.isAdminLoggedIn) return null;
+      return (state.currentUser && state.currentUser.role) || 'admin';
+    }
+
+    function getAllowedTabsForRole(role) {
+      if (role === 'owner') return ['queue', 'bookings', 'omset', 'packages', 'discounts', 'settings', 'owner'];
+      if (role === 'staff') return ['queue', 'bookings'];
+      return ['queue', 'bookings', 'omset', 'packages', 'discounts', 'settings'];
+    }
+
+    function addActivityLog(action, detail = '') {
+      if (!Array.isArray(state.activityLogs)) state.activityLogs = [];
+      const actor = (state.currentUser && state.currentUser.name) || 'Sistem';
+      const now = new Date();
+      state.activityLogs.unshift({
+        id: 'log-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        actor,
+        action,
+        detail,
+        time: now.toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+      });
+      if (state.activityLogs.length > 50) state.activityLogs = state.activityLogs.slice(0, 50);
+    }
+
     function renderAdminView() {
       document.getElementById('adminLoginBox').classList.toggle('hidden', state.isAdminLoggedIn);
       document.getElementById('adminDashboard').classList.toggle('hidden', !state.isAdminLoggedIn);
       if (state.isAdminLoggedIn) {
+        const role = getCurrentRole();
+        const allowed = getAllowedTabsForRole(role);
+        const user = state.currentUser || DEFAULT_ADMIN_ACCOUNT;
+
+        const titleEl = document.getElementById('adminDashboardTitle');
+        const badgeEl = document.getElementById('adminRoleBadge');
+        const infoEl = document.getElementById('adminActiveUserInfo');
+        if (titleEl) {
+          titleEl.textContent = role === 'owner' ? 'Dashboard Pemilik Website' : (role === 'staff' ? 'Dashboard Karyawan' : 'Dashboard Admin');
+        }
+        if (badgeEl) {
+          badgeEl.textContent = role === 'owner' ? 'Pemilik' : (role === 'staff' ? 'Karyawan' : 'Admin');
+          badgeEl.className = role === 'owner'
+            ? 'text-[10px] px-2.5 py-0.5 rounded-full owner-badge font-bold uppercase tracking-wider'
+            : 'text-[10px] px-2.5 py-0.5 rounded-full bg-theme-accent-soft font-bold uppercase tracking-wider';
+        }
+        if (infoEl) {
+          infoEl.innerHTML = `Masuk sebagai <strong>${escapeHtml(user.name)}</strong> (${escapeHtml(user.username)})`;
+        }
+
+        document.querySelectorAll('.atab-btn').forEach(btn => {
+          const tabId = btn.dataset.atab;
+          btn.classList.toggle('hidden', !allowed.includes(tabId));
+        });
+
+        const autoChk = document.getElementById('autoOpenDriveCheckbox');
+        if (autoChk) autoChk.checked = state.autoOpenDriveOnUpload !== false;
+
         renderAdminStats();
         renderAdminPrintQueue();
         renderAdminBookings();
-        renderAdminPackages();
-        renderAdminDiscounts();
-        renderAdminCustomTemplates();
-        renderAdminShowcaseAndBanks();
+        if (allowed.includes('packages')) renderAdminPackages();
+        if (allowed.includes('discounts')) renderAdminDiscounts();
+        if (allowed.includes('settings')) {
+          renderAdminCustomTemplates();
+          renderAdminShowcaseAndBanks();
+        }
+        if (allowed.includes('owner')) renderOwnerPanel();
+        lucide.createIcons();
       }
     }
 
     function loginAdmin(e) {
       e.preventDefault();
-      const user = document.getElementById('adminUser').value.trim();
+      const user = document.getElementById('adminUser').value.trim().toLowerCase();
       const pass = document.getElementById('adminPass').value;
       const err = document.getElementById('adminLoginError');
 
-      if (user === 'nbswork2@gmail.com' && pass === 'Samarinda2026') {
+      const matched = getAllAccounts().find(
+        acc => acc.active !== false && String(acc.username || '').toLowerCase() === user && acc.password === pass
+      );
+
+      if (matched) {
         err.classList.add('hidden');
         state.isAdminLoggedIn = true;
+        state.currentUser = {
+          id: matched.id,
+          name: matched.name,
+          username: matched.username,
+          role: matched.role
+        };
+        addActivityLog('Login berhasil', `Role: ${matched.role}`);
         saveState();
         renderAdminView();
+        switchAdminTab(matched.role === 'owner' ? 'owner' : 'queue');
         if (getCloudBaseUrl()) {
           pullPublicStateFromCloud(false);
           startPrintQueueRealtimeSync();
         }
-        showToast('Selamat datang, Admin NBS Studio!', 'success');
+        showToast(`Selamat datang, ${matched.name}!`, 'success');
       } else {
         err.classList.remove('hidden');
       }
     }
 
     function logoutAdmin() {
+      addActivityLog('Logout', state.currentUser ? state.currentUser.username : '');
       state.isAdminLoggedIn = false;
+      state.currentUser = null;
       if (!editorState.sessionCode) stopPrintQueueRealtimeSync();
       saveState();
       renderAdminView();
     }
 
     function switchAdminTab(tab) {
-      ['queue', 'bookings', 'omset', 'packages', 'discounts', 'settings'].forEach(t => {
+      const role = getCurrentRole();
+      const allowed = getAllowedTabsForRole(role);
+      const targetTab = allowed.includes(tab) ? tab : 'queue';
+
+      ['queue', 'bookings', 'omset', 'packages', 'discounts', 'settings', 'owner'].forEach(t => {
         const el = document.getElementById(`atab-${t}`);
         if (!el) return;
-        const active = t === tab;
+        const active = t === targetTab;
         el.classList.toggle('hidden', !active);
         if (active) {
           el.classList.remove('tab-animate');
@@ -4658,13 +5138,195 @@
           el.classList.add('tab-animate');
         }
       });
-      if (tab === 'queue' && getCloudBaseUrl()) pullPublicStateFromCloud(false);
-      if (tab === 'omset') renderAdminOmset();
+      if (targetTab === 'queue' && getCloudBaseUrl()) pullPublicStateFromCloud(false);
+      if (targetTab === 'omset') renderAdminOmset();
+      if (targetTab === 'owner') renderOwnerPanel();
       document.querySelectorAll('.atab-btn').forEach(btn => {
-        const active = btn.dataset.atab === tab;
-        btn.className = `atab-btn px-4 py-2 rounded-xl text-xs font-semibold ${active ? 'bg-theme-accent' : 'bg-theme-surface-2'}`;
+        const tabId = btn.dataset.atab;
+        if (!allowed.includes(tabId)) {
+          btn.classList.add('hidden');
+          return;
+        }
+        const active = tabId === targetTab;
+        if (tabId === 'owner') {
+          btn.className = `atab-btn px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 ${active ? 'owner-badge ring-2 ring-[var(--accent)]/40' : 'bg-theme-surface-2 hover:border-[var(--accent)]'}`;
+        } else {
+          btn.className = `atab-btn px-4 py-2 rounded-xl text-xs font-semibold ${active ? 'bg-theme-accent' : 'bg-theme-surface-2'}`;
+        }
       });
       lucide.createIcons();
+    }
+
+    // ==================== OWNER PANEL FUNCTIONS ====================
+    function renderOwnerPanel() {
+      const analyticsGrid = document.getElementById('ownerAnalyticsGrid');
+      if (analyticsGrid) {
+        const confirmed = getConfirmedBookings();
+        const totalOmset = confirmed.reduce((s, b) => s + (Number(b.total) || 0), 0);
+        const avgOrder = confirmed.length ? Math.round(totalOmset / confirmed.length) : 0;
+        const transferCount = confirmed.filter(b => b.paymentMethod === 'Transfer').length;
+        const cashCount = confirmed.filter(b => b.paymentMethod !== 'Transfer').length;
+        const totalPhotos = (state.bookings || []).reduce((s, b) => s + getBookingPhotoCount(b), 0);
+        const driveSynced = (state.bookings || []).filter(b => b.movedToDrive).length;
+
+        analyticsGrid.innerHTML = `
+          <div class="card-elevated p-4"><span class="text-xs text-theme-muted block">Omset Terkonfirmasi</span><strong class="text-lg sm:text-xl font-bold text-emerald-600">${formatRp(totalOmset)}</strong><span class="text-[10px] text-theme-muted block mt-0.5">${confirmed.length} transaksi</span></div>
+          <div class="card-elevated p-4"><span class="text-xs text-theme-muted block">Rata-rata / Sesi</span><strong class="text-lg sm:text-xl font-bold text-theme-accent">${formatRp(avgOrder)}</strong><span class="text-[10px] text-theme-muted block mt-0.5">${transferCount} Transfer • ${cashCount} Cash</span></div>
+          <div class="card-elevated p-4"><span class="text-xs text-theme-muted block">Total Foto Terunggah</span><strong class="text-lg sm:text-xl font-bold">${totalPhotos}</strong><span class="text-[10px] text-theme-muted block mt-0.5">${driveSynced} folder di Google Drive</span></div>
+          <div class="card-elevated p-4"><span class="text-xs text-theme-muted block">Akun Aktif Studio</span><strong class="text-lg sm:text-xl font-bold">${getAllAccounts().filter(a => a.active !== false).length}</strong><span class="text-[10px] text-theme-muted block mt-0.5">${(state.staffAccounts || []).length} akun tambahan</span></div>
+        `;
+      }
+
+      const accList = document.getElementById('ownerAccountsList');
+      const accCount = document.getElementById('ownerAccountsCount');
+      const allAccs = getAllAccounts();
+      if (accCount) accCount.textContent = `${allAccs.length} akun`;
+      if (accList) {
+        accList.innerHTML = allAccs.map(acc => {
+          const roleLabel = acc.role === 'owner' ? 'Pemilik' : (acc.role === 'admin' ? 'Admin' : 'Karyawan');
+          const badgeCls = acc.role === 'owner' ? 'owner-badge' : (acc.role === 'admin' ? 'bg-theme-accent-soft text-theme-accent' : 'bg-blue-100 text-blue-700');
+          const statusCls = acc.active !== false ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700';
+          return `
+            <div class="p-3.5 rounded-xl bg-theme-surface-2 border border-theme flex flex-wrap items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="font-semibold text-xs sm:text-sm">${escapeHtml(acc.name)}</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full font-bold ${badgeCls}">${roleLabel}</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold ${statusCls}">${acc.active !== false ? 'Aktif' : 'Nonaktif'}</span>
+                </div>
+                <p class="text-[11px] text-theme-muted mt-0.5 truncate">Login: <strong>${escapeHtml(acc.username)}</strong>${acc.protected ? '' : ` • Pass: <code class="px-1 rounded bg-theme-surface">${escapeHtml(acc.password)}</code>`}</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                ${acc.protected ? `<span class="text-[10px] px-2.5 py-1 rounded-lg border border-theme bg-theme-surface text-theme-muted font-medium">Akun Inti</span>` : `
+                  <button type="button" onclick="toggleStaffAccount('${acc.id}')" class="px-2.5 py-1 rounded-lg border border-theme bg-theme-surface text-[11px] font-semibold hover:border-[var(--accent)]">${acc.active !== false ? 'Nonaktifkan' : 'Aktifkan'}</button>
+                  <button type="button" onclick="deleteStaffAccount('${acc.id}')" class="p-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50" title="Hapus akun">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                `}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const waIn = document.getElementById('ownerWaNumber');
+      if (waIn) waIn.value = state.studioWaNumber || '6285284368044';
+      const drvIn = document.getElementById('ownerDriveRootUrl');
+      if (drvIn) drvIn.value = state.googleDriveRootUrl || 'https://drive.google.com/drive/my-drive';
+      const autoIn = document.getElementById('ownerAutoDriveToggle');
+      if (autoIn) autoIn.checked = state.autoOpenDriveOnUpload !== false;
+
+      const logList = document.getElementById('ownerActivityLogList');
+      if (logList) {
+        const logs = Array.isArray(state.activityLogs) ? state.activityLogs : [];
+        logList.innerHTML = logs.length
+          ? logs.map(l => `
+              <div class="p-2.5 rounded-xl bg-theme-surface-2 flex items-start justify-between gap-2">
+                <div>
+                  <p class="font-semibold text-[11px]">${escapeHtml(l.action)} <span class="font-normal text-theme-muted">— ${escapeHtml(l.actor)}</span></p>
+                  ${l.detail ? `<p class="text-[10px] text-theme-muted">${escapeHtml(l.detail)}</p>` : ''}
+                </div>
+                <span class="text-[10px] text-theme-muted whitespace-nowrap">${escapeHtml(l.time)}</span>
+              </div>
+            `).join('')
+          : `<p class="text-theme-muted text-center py-6">Belum ada aktivitas tercatat.</p>`;
+      }
+      lucide.createIcons();
+    }
+
+    function addStaffAccount(e) {
+      e.preventDefault();
+      if (getCurrentRole() !== 'owner') return;
+      const name = document.getElementById('newStaffName').value.trim();
+      const username = document.getElementById('newStaffUser').value.trim();
+      const password = document.getElementById('newStaffPass').value;
+      const role = document.getElementById('newStaffRole').value;
+      if (!name || !username || !password) return;
+
+      const exists = getAllAccounts().some(a => String(a.username || '').toLowerCase() === username.toLowerCase());
+      if (exists) {
+        showToast('Username / email sudah digunakan akun lain!', 'error');
+        return;
+      }
+      if (!Array.isArray(state.staffAccounts)) state.staffAccounts = [];
+      state.staffAccounts.unshift({
+        id: 'staff-' + Date.now(),
+        name,
+        username,
+        password,
+        role: role === 'admin' ? 'admin' : 'staff',
+        active: true,
+        protected: false,
+        createdAt: Date.now()
+      });
+      addActivityLog('Tambah akun karyawan', `${name} (${username} • ${role})`);
+      saveState();
+      e.target.reset();
+      renderOwnerPanel();
+      showToast(`Akun "${name}" berhasil dibuat!`, 'success');
+    }
+
+    function toggleStaffAccount(id) {
+      if (getCurrentRole() !== 'owner') return;
+      const acc = (state.staffAccounts || []).find(a => a.id === id);
+      if (!acc) return;
+      acc.active = acc.active === false;
+      addActivityLog(acc.active ? 'Aktifkan akun' : 'Nonaktifkan akun', acc.username);
+      saveState();
+      renderOwnerPanel();
+      showToast(`Status akun ${acc.name} diperbarui.`, 'success');
+    }
+
+    function deleteStaffAccount(id) {
+      if (getCurrentRole() !== 'owner') return;
+      const acc = (state.staffAccounts || []).find(a => a.id === id);
+      state.staffAccounts = (state.staffAccounts || []).filter(a => a.id !== id);
+      if (acc) addActivityLog('Hapus akun karyawan', acc.username);
+      saveState();
+      renderOwnerPanel();
+      showToast('Akun karyawan berhasil dihapus.', 'success');
+    }
+
+    function saveOwnerStudioConfig(e) {
+      e.preventDefault();
+      if (getCurrentRole() !== 'owner') return;
+      const waRaw = document.getElementById('ownerWaNumber').value.trim();
+      const drvRaw = document.getElementById('ownerDriveRootUrl').value.trim();
+      const autoDrive = document.getElementById('ownerAutoDriveToggle').checked;
+      state.studioWaNumber = waRaw.replace(/[^0-9]/g, '') || '6285284368044';
+      if (drvRaw) state.googleDriveRootUrl = drvRaw;
+      state.autoOpenDriveOnUpload = autoDrive;
+      const drvSettingEl = document.getElementById('adminDriveRootUrl');
+      if (drvSettingEl) drvSettingEl.value = state.googleDriveRootUrl;
+      const autoChk = document.getElementById('autoOpenDriveCheckbox');
+      if (autoChk) autoChk.checked = autoDrive;
+      addActivityLog('Perbarui pengaturan inti', `WA: ${state.studioWaNumber}`);
+      saveState();
+      renderOwnerPanel();
+      renderAdminBookings();
+      showToast('Pengaturan inti website disimpan!', 'success');
+    }
+
+    function clearActivityLogs() {
+      if (getCurrentRole() !== 'owner') return;
+      state.activityLogs = [];
+      saveState();
+      renderOwnerPanel();
+      showToast('Riwayat aktivitas dibersihkan.', 'success');
+    }
+
+    function toggleAutoOpenDrive(checked) {
+      state.autoOpenDriveOnUpload = Boolean(checked);
+      saveState();
+      showToast(checked ? 'Otomatis buka Google Drive saat foto diunggah: AKTIF' : 'Otomatis buka Google Drive: NONAKTIF', 'info');
+    }
+
+    function syncWalkinPriceFromPkg() {
+      const pkgId = document.getElementById('walkinPkg')?.value;
+      const priceInput = document.getElementById('walkinPrice');
+      if (!priceInput) return;
+      const pkg = state.packages.find(p => p.id === pkgId);
+      if (pkg) priceInput.value = pkg.price;
     }
 
     function getConfirmedBookings(bookingsList) {
@@ -5032,7 +5694,19 @@
     function renderAdminBookings() {
       const walkinSel = document.getElementById('walkinPkg');
       if (walkinSel) {
-        walkinSel.innerHTML = state.packages.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+        const prev = walkinSel.value;
+        walkinSel.innerHTML = state.packages.map(p => `<option value="${p.id}">${p.name} — ${formatRp(p.price)}</option>`).join('');
+        if (prev && state.packages.some(p => p.id === prev)) walkinSel.value = prev;
+        const priceIn = document.getElementById('walkinPrice');
+        if (priceIn && !priceIn.value) syncWalkinPriceFromPkg();
+      }
+      const autoChk = document.getElementById('autoOpenDriveCheckbox');
+      if (autoChk) autoChk.checked = state.autoOpenDriveOnUpload !== false;
+      const driveLbl = document.getElementById('walkinDriveActiveLabel');
+      if (driveLbl) {
+        driveLbl.textContent = state.googleDriveRootUrl && state.googleDriveRootUrl !== 'https://drive.google.com/drive/my-drive'
+          ? 'Drive studio terhubung ✓'
+          : 'Pakai Google Drive default';
       }
       const list = document.getElementById('adminBookingsList');
       list.innerHTML = state.bookings.map(b => `
@@ -5062,6 +5736,10 @@
             <div class="flex flex-wrap items-center gap-1.5 pt-1">
               <input type="url" id="driveUrl-${b.code}" value="${b.driveUrl || ''}" placeholder="Tempel link folder Google Drive customer (opsional)" class="input-field !w-64 !py-1 !px-2.5 text-[11px]" />
               <button type="button" onclick="saveCustomerDriveUrl('${b.code}')" class="px-2.5 py-1 rounded-lg border border-theme bg-theme-surface-2 text-[11px] font-semibold hover:border-[var(--accent)]">Simpan Link</button>
+              <a href="${escapeHtml(b.driveUrl || state.googleDriveRootUrl || 'https://drive.google.com/drive/my-drive')}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg border border-emerald-400 bg-emerald-50 text-emerald-700 text-[11px] font-semibold hover:bg-emerald-100 inline-flex items-center gap-1">
+                <i data-lucide="external-link" class="w-3 h-3"></i>
+                <span>Buka Drive</span>
+              </a>
             </div>
           </div>
           <div class="flex flex-wrap items-center gap-2">
@@ -5149,6 +5827,9 @@
       const name = document.getElementById('walkinName').value.trim();
       const pkgId = document.getElementById('walkinPkg').value;
       const pkg = state.packages.find(p => p.id === pkgId) || state.packages[0];
+      const customPriceRaw = document.getElementById('walkinPrice')?.value;
+      const customPrice = customPriceRaw !== '' && customPriceRaw !== undefined ? Math.max(0, Number(customPriceRaw) || 0) : (pkg ? pkg.price : 0);
+      const driveUrl = (document.getElementById('walkinDriveUrl')?.value || '').trim();
       const code = generateBookingCode();
       const newWalkin = {
         code,
@@ -5157,19 +5838,22 @@
         time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':'),
         packageId: pkg ? pkg.id : 'custom',
         packageName: pkg ? pkg.name : 'Sesi Studio',
-        total: pkg ? pkg.price : 0,
+        total: customPrice,
         paymentMethod: 'Cash',
         status: 'Terkonfirmasi',
+        driveUrl: driveUrl || '',
         createdAtMs: Date.now(),
         photos: []
       };
       state.bookings.unshift(newWalkin);
+      addActivityLog('Buat folder baru', `${code} • ${name} (${formatRp(customPrice)})`);
       saveState();
       pushBookingToCloud(newWalkin);
       e.target.reset();
+      syncWalkinPriceFromPkg();
       renderAdminBookings();
       renderAdminStats();
-      showToast(`Folder & Kode acak ${code} berhasil dibuat!`, 'success');
+      showToast(`Folder ${code} (${formatRp(customPrice)}) berhasil dibuat!`, 'success');
     }
 
     async function deleteBookingRecord(code) {
@@ -5309,13 +5993,26 @@
       b.photosUpdatedAt = Date.now();
       if (added > 0) b.status = 'Sesi Foto Selesai';
 
+      addActivityLog('Upload foto folder', `${code}: +${added} foto (Total ${b.photoCount})`);
+      if (added > 0 && state.autoOpenDriveOnUpload !== false) {
+        b.movedToDrive = true;
+        b.movedAt = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      }
       saveState();
       if (getCloudBaseUrl()) {
         await pushBookingToCloud(b);
         await pushFolderPhotosToCloud(code);
       }
       renderAdminBookings();
-      showToast(`${added} foto berhasil ditambahkan & disinkronkan ke folder ${code} (Total: ${b.photoCount} foto)!`, 'success');
+      if (added > 0 && state.autoOpenDriveOnUpload !== false) {
+        const targetDrive = b.driveUrl || state.googleDriveRootUrl || 'https://drive.google.com/drive/my-drive';
+        try {
+          window.open(targetDrive, '_blank', 'noopener');
+        } catch (err) {}
+        showToast(`${added} foto masuk ke folder ${code} & folder Google Drive langsung dibuka!`, 'success');
+      } else {
+        showToast(`${added} foto berhasil ditambahkan & disinkronkan ke folder ${code} (Total: ${b.photoCount} foto)!`, 'success');
+      }
     }
 
     function renderAdminPackages() {
