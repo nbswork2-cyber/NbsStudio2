@@ -361,6 +361,84 @@
       color: #fff;
       box-shadow: 0 4px 14px rgba(184, 134, 75, 0.35);
     }
+    /* === Studio Editor 5-Step Slide Wizard === */
+    .editor-slide-pill {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.55rem 0.75rem;
+      border-radius: 0.9rem;
+      border: 1px solid color-mix(in srgb, var(--border) 88%, transparent);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .editor-slide-pill:hover {
+      border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+      color: var(--text);
+    }
+    .editor-slide-pill .step-num {
+      width: 1.35rem;
+      height: 1.35rem;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.65rem;
+      font-weight: 700;
+      background: color-mix(in srgb, var(--muted) 18%, transparent);
+      color: var(--text);
+      transition: all 0.22s ease;
+      flex-shrink: 0;
+    }
+    .editor-slide-pill.is-done {
+      border-color: color-mix(in srgb, #10b981 45%, var(--border));
+      background: color-mix(in srgb, #10b981 10%, var(--surface));
+      color: var(--text);
+    }
+    .editor-slide-pill.is-done .step-num {
+      background: #10b981;
+      color: #ffffff;
+    }
+    .editor-slide-pill.is-active {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 13%, var(--surface));
+      color: var(--text);
+      box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 22%, transparent);
+      transform: translateY(-1px);
+    }
+    .editor-slide-pill.is-active .step-num {
+      background: var(--accent);
+      color: #ffffff;
+    }
+    .saas-tier-card {
+      border-radius: 1.35rem;
+      border: 1px solid color-mix(in srgb, var(--border) 90%, transparent);
+      background: var(--surface);
+      padding: 1.4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.24s ease;
+    }
+    .saas-tier-card:hover {
+      transform: translateY(-3px);
+      border-color: color-mix(in srgb, var(--accent) 60%, var(--border));
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.08);
+    }
+    .saas-tier-card.featured {
+      border: 2px solid var(--accent);
+      background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 7%, var(--surface)) 0%, var(--surface) 65%);
+      box-shadow: 0 16px 38px color-mix(in srgb, var(--accent) 18%, transparent);
+    }
+    .folder-focus-ring {
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 32%, transparent), 0 14px 34px rgba(0, 0, 0, 0.08) !important;
+      border-color: var(--accent) !important;
+    }
     .filter-swatch-dot {
       width: 14px;
       height: 14px;
@@ -601,13 +679,30 @@
         </div>
         <div id="homePackagesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
       </div>
+
     </section>
 
     <!-- ==================== VIEW: BOOKING ==================== -->
     <section id="view-booking" class="hidden max-w-4xl mx-auto space-y-6">
-      <div>
-        <h1 class="font-serif-display text-3xl font-bold">Booking Sesi Foto</h1>
-        <p class="text-sm text-theme-muted mt-1">Isi detail jadwal Anda, pilih metode pembayaran, dan kirim bukti pembookingan ke WhatsApp admin.</p>
+      <div class="space-y-4">
+        <div>
+          <h1 class="font-serif-display text-3xl font-bold">Booking Sesi Foto</h1>
+          <p class="text-sm text-theme-muted mt-1">Isi detail jadwal Anda, pilih metode pembayaran, dan kirim bukti pembookingan ke WhatsApp admin.</p>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div class="p-2.5 sm:p-3 rounded-xl border border-[var(--accent)]/40 bg-theme-accent-soft/60 flex items-center gap-2 text-xs font-semibold">
+            <span class="w-6 h-6 rounded-full bg-theme-accent flex items-center justify-center text-[11px] shrink-0">1</span>
+            <span class="truncate">Jadwal &amp; Paket</span>
+          </div>
+          <div class="p-2.5 sm:p-3 rounded-xl border border-theme bg-theme-surface flex items-center gap-2 text-xs font-semibold">
+            <span class="w-6 h-6 rounded-full bg-theme-surface-2 border border-theme flex items-center justify-center text-[11px] shrink-0">2</span>
+            <span class="truncate">Pembayaran</span>
+          </div>
+          <div class="p-2.5 sm:p-3 rounded-xl border border-theme bg-theme-surface flex items-center gap-2 text-xs font-semibold">
+            <span class="w-6 h-6 rounded-full bg-theme-surface-2 border border-theme flex items-center justify-center text-[11px] shrink-0">3</span>
+            <span class="truncate">Kirim WhatsApp</span>
+          </div>
+        </div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -646,6 +741,11 @@
               <input type="text" id="bookPromo" placeholder="Masukkan kode promo (misal: NBSHEMAT)" oninput="updateBookingSummary()" class="input-field uppercase" />
             </div>
             <p id="promoFeedback" class="text-xs mt-1 text-theme-muted"></p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-theme-muted mb-1.5">Catatan / Request Sesi (Opsional)</label>
+            <input type="text" id="bookNotes" placeholder="Contoh: Background cream, bawa properti balon / kacamata" class="input-field text-xs" />
           </div>
 
           <div class="space-y-3">
@@ -800,8 +900,48 @@
           </div>
         </div>
 
+        <!-- 5-Step Guided Slide Wizard Bar -->
+        <div id="editorSlideWizard" class="card-elevated p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2 px-1">
+            <div class="flex items-center gap-2 text-xs font-bold">
+              <i data-lucide="wand-2" class="w-4 h-4 text-theme-accent"></i>
+              <span>Alur Edit Studio</span>
+            </div>
+            <span id="editorSlideStepLabel" class="text-[11px] font-semibold text-theme-accent">Langkah 1 / 5 • Pilih Foto</span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-theme-surface-2 overflow-hidden">
+            <div id="editorSlideProgressBar" class="h-full bg-[var(--accent)] transition-all duration-300 ease-out" style="width:20%"></div>
+          </div>
+          <div class="flex items-center gap-2 overflow-x-auto pb-0.5">
+            <button type="button" data-step="photo" onclick="goEditorSlideStep('photo')" class="editor-slide-pill is-active shrink-0">
+              <span class="step-num">1</span>
+              <span>Pilih Foto</span>
+            </button>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-theme-muted shrink-0"></i>
+            <button type="button" data-step="frame" onclick="goEditorSlideStep('frame')" class="editor-slide-pill shrink-0">
+              <span class="step-num">2</span>
+              <span>Frame</span>
+            </button>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-theme-muted shrink-0"></i>
+            <button type="button" data-step="filter" onclick="goEditorSlideStep('filter')" class="editor-slide-pill shrink-0">
+              <span class="step-num">3</span>
+              <span>Filter</span>
+            </button>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-theme-muted shrink-0"></i>
+            <button type="button" data-step="gif" onclick="goEditorSlideStep('gif')" class="editor-slide-pill shrink-0">
+              <span class="step-num">4</span>
+              <span>GIF &amp; Stiker</span>
+            </button>
+            <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-theme-muted shrink-0"></i>
+            <button type="button" data-step="print" onclick="goEditorSlideStep('print')" class="editor-slide-pill shrink-0">
+              <span class="step-num">5</span>
+              <span>Print &amp; Unduh</span>
+            </button>
+          </div>
+        </div>
+
         <!-- Top: Customer Photo Gallery Strip (Always at the top so photo swaps are immediately visible) -->
-        <div class="card-elevated p-3.5 sm:p-4 space-y-2.5">
+        <div id="editorPhotoFolderCard" class="card-elevated p-3.5 sm:p-4 space-y-2.5 transition-all duration-300 folder-focus-ring">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <i data-lucide="images" class="w-4 h-4 text-theme-accent"></i>
@@ -1180,6 +1320,19 @@
               <button type="button" onclick="downloadEditedPhoto()" class="w-full py-2.5 rounded-xl border border-theme bg-theme-surface-2 text-xs font-semibold flex items-center justify-center gap-2">
                 <i data-lucide="download" class="w-4 h-4"></i>
                 <span>Simpan / Unduh PNG</span>
+              </button>
+            </div>
+
+            <!-- Slide Step Navigation Footer -->
+            <div class="pt-3 border-t border-theme flex items-center justify-between gap-2">
+              <button type="button" id="editorPrevStepBtn" onclick="stepEditorSlide(-1)" class="px-3.5 py-2 rounded-xl border border-theme bg-theme-surface-2 text-xs font-semibold flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed">
+                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                <span>Sebelumnya</span>
+              </button>
+              <span id="editorFooterStepHint" class="text-[11px] font-medium text-theme-muted hidden sm:inline">1 dari 5</span>
+              <button type="button" id="editorNextStepBtn" onclick="stepEditorSlide(1)" class="bg-theme-accent px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+                <span id="editorNextStepLabel">Lanjut ke Frame</span>
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
               </button>
             </div>
           </div>
@@ -1610,6 +1763,27 @@
             </div>
           </form>
 
+          <div class="card-elevated p-6 space-y-3 md:col-span-2">
+            <div class="flex items-center gap-2">
+              <i data-lucide="book-open-check" class="w-5 h-5 text-theme-accent"></i>
+              <h3 class="font-semibold text-base">Peraturan &amp; Panduan Operasional Admin</h3>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-theme-muted">
+              <div class="p-3.5 rounded-xl bg-theme-surface-2 border border-theme">
+                <strong class="text-[var(--text)] block mb-1">1. Konfirmasi &amp; Jadwal</strong>
+                Verifikasi bukti transfer WA sebelum mengubah status booking menjadi <em>Terkonfirmasi</em> agar slot jam tetap rapi.
+              </div>
+              <div class="p-3.5 rounded-xl bg-theme-surface-2 border border-theme">
+                <strong class="text-[var(--text)] block mb-1">2. Kerahasiaan Data</strong>
+                Jaga nomor rekening, link Google Drive, dan akun login cabang. Minta Pemilik untuk menonaktifkan akun karyawan yang sudah tidak bertugas.
+              </div>
+              <div class="p-3.5 rounded-xl bg-theme-surface-2 border border-theme">
+                <strong class="text-[var(--text)] block mb-1">3. Kualitas Cetak &amp; Backup</strong>
+                Pastikan checklist harian studio lengkap sebelum sesi pertama dan unduh laporan omset CSV secara berkala.
+              </div>
+            </div>
+          </div>
+
           <div class="card-elevated p-6 space-y-4 md:col-span-2 border-2 border-[var(--accent)]/30">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2">
@@ -1733,7 +1907,14 @@
                   <option value="dark">Tema Midnight Studio</option>
                 </select>
               </div>
-              <input type="url" id="newBranchDrive" placeholder="Link Folder Google Drive Cabang (opsional)" class="input-field text-xs" />
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input type="url" id="newBranchDrive" placeholder="Link Drive Cabang (opsional)" class="input-field text-xs" />
+                <select id="newBranchPlan" class="input-field text-xs">
+                  <option value="Starter">Paket Starter</option>
+                  <option value="Pro Studio" selected>Paket Pro Studio</option>
+                  <option value="Enterprise">Paket Enterprise</option>
+                </select>
+              </div>
               <div class="p-3 rounded-xl bg-theme-surface-2 space-y-2">
                 <span class="text-[11px] font-bold block text-theme-accent">Akun Admin Cabang (Otomatis Dibuat)</span>
                 <input type="text" id="newBranchAdminUser" required placeholder="Username / Email Admin Cabang" class="input-field text-xs" />
@@ -1757,6 +1938,43 @@
                 </div>
               </div>
               <div id="ownerBranchesList" class="space-y-3 max-h-96 overflow-y-auto pr-1"></div>
+            </div>
+          </div>
+
+          <!-- Peraturan & Hak Akses Akun (Panduan Pemilik & Vendor) -->
+          <div class="card-elevated p-5 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <i data-lucide="shield-check" class="w-5 h-5 text-theme-accent"></i>
+                <h3 class="font-semibold text-base">Peraturan &amp; Hak Akses Akun</h3>
+              </div>
+              <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-theme-accent-soft font-semibold">Standar Multi-Vendor</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+              <div class="p-4 rounded-xl border-2 border-[var(--accent)]/40 bg-theme-accent-soft/40 space-y-2">
+                <div class="flex items-center gap-1.5 font-bold text-sm"><i data-lucide="crown" class="w-4 h-4 text-theme-accent"></i><span>Pemilik Platform</span></div>
+                <ul class="space-y-1 text-theme-muted list-disc pl-4">
+                  <li>Membuka, mengaktifkan, atau menonaktifkan cabang/vendor.</li>
+                  <li>Mengatur paket langganan &amp; akun Admin/Karyawan.</li>
+                  <li>Memantau omset gabungan, log aktivitas &amp; backup JSON.</li>
+                </ul>
+              </div>
+              <div class="p-4 rounded-xl border border-theme bg-theme-surface-2 space-y-2">
+                <div class="flex items-center gap-1.5 font-bold text-sm"><i data-lucide="shield" class="w-4 h-4 text-theme-accent"></i><span>Admin Studio / Vendor</span></div>
+                <ul class="space-y-1 text-theme-muted list-disc pl-4">
+                  <li>Mengatur tema, font, slider video, galeri &amp; template Canva.</li>
+                  <li>Mengelola paket harga, promo, rekening, WA &amp; link Drive.</li>
+                  <li>Melihat laporan omset &amp; ekspor CSV khusus cabangnya.</li>
+                </ul>
+              </div>
+              <div class="p-4 rounded-xl border border-theme bg-theme-surface-2 space-y-2">
+                <div class="flex items-center gap-1.5 font-bold text-sm"><i data-lucide="user-check" class="w-4 h-4 text-blue-600"></i><span>Karyawan / Operator</span></div>
+                <ul class="space-y-1 text-theme-muted list-disc pl-4">
+                  <li>Fokus operasional: antrian print &amp; upload folder foto.</li>
+                  <li>Mengisi checklist harian kesiapan studio lapangan.</li>
+                  <li>Tidak bisa mengubah harga, rekening, tema, atau akun lain.</li>
+                </ul>
+              </div>
             </div>
           </div>
 
@@ -3654,6 +3872,7 @@
       const time = document.getElementById('bookTime').value;
       const pkgId = document.getElementById('bookPackage').value;
       const promo = document.getElementById('bookPromo').value;
+      const notes = (document.getElementById('bookNotes')?.value || '').trim();
       const paymentMethod = document.querySelector('input[name="paymentMethod"]:checked')?.value || 'Transfer';
 
       const pkg = state.packages.find(p => p.id === pkgId);
@@ -3680,6 +3899,7 @@
         packageName: pkg.name,
         total,
         paymentMethod,
+        notes,
         status: 'Menunggu Bukti WA',
         photos: []
       };
@@ -3696,7 +3916,8 @@
         `• Tanggal & Jam: ${date} pukul ${formattedTime} WITA\n` +
         `• Paket: ${pkg.name}\n` +
         `• Total: ${formatRp(total)}\n` +
-        `• Pembayaran: ${paymentMethod}\n\n` +
+        `• Pembayaran: ${paymentMethod}\n` +
+        (notes ? `• Catatan: ${notes}\n\n` : `\n`) +
         `Berikut saya lampirkan bukti pembookingan/pembayaran.`
       );
 
@@ -4183,7 +4404,64 @@
       showToast(`Posisi & zoom Slot ${editorState.activeSlot + 1} direset.`, 'info');
     }
 
-    function switchEditorTab(tab) {
+    const EDITOR_SLIDE_STEPS = [
+      { key: 'photo', label: 'Pilih Foto', tab: 'frame', nextLabel: 'Lanjut ke Frame' },
+      { key: 'frame', label: 'Frame', tab: 'frame', nextLabel: 'Lanjut ke Filter' },
+      { key: 'filter', label: 'Filter', tab: 'filter', nextLabel: 'Lanjut ke GIF & Stiker' },
+      { key: 'gif', label: 'GIF & Stiker', tab: 'gif', nextLabel: 'Lanjut ke Print' },
+      { key: 'print', label: 'Print & Unduh', tab: 'print', nextLabel: 'Selesai' }
+    ];
+    let currentEditorSlideIdx = 0;
+
+    function updateEditorSlideWizardUi() {
+      const step = EDITOR_SLIDE_STEPS[currentEditorSlideIdx] || EDITOR_SLIDE_STEPS[0];
+      const lbl = document.getElementById('editorSlideStepLabel');
+      const bar = document.getElementById('editorSlideProgressBar');
+      const hint = document.getElementById('editorFooterStepHint');
+      const prevBtn = document.getElementById('editorPrevStepBtn');
+      const nextBtn = document.getElementById('editorNextStepBtn');
+      const nextLbl = document.getElementById('editorNextStepLabel');
+      const folderCard = document.getElementById('editorPhotoFolderCard');
+
+      if (lbl) lbl.textContent = `Langkah ${currentEditorSlideIdx + 1} / ${EDITOR_SLIDE_STEPS.length} • ${step.label}`;
+      if (bar) bar.style.width = `${((currentEditorSlideIdx + 1) / EDITOR_SLIDE_STEPS.length) * 100}%`;
+      if (hint) hint.textContent = `${currentEditorSlideIdx + 1} dari ${EDITOR_SLIDE_STEPS.length}`;
+      if (prevBtn) prevBtn.disabled = currentEditorSlideIdx === 0;
+      if (nextLbl) nextLbl.textContent = step.nextLabel;
+      if (nextBtn) nextBtn.classList.toggle('opacity-80', currentEditorSlideIdx === EDITOR_SLIDE_STEPS.length - 1);
+      if (folderCard) folderCard.classList.toggle('folder-focus-ring', step.key === 'photo');
+
+      document.querySelectorAll('.editor-slide-pill').forEach((pill, i) => {
+        pill.classList.remove('is-active', 'is-done');
+        if (i < currentEditorSlideIdx) pill.classList.add('is-done');
+        else if (i === currentEditorSlideIdx) pill.classList.add('is-active');
+      });
+    }
+
+    function goEditorSlideStep(stepKey) {
+      const idx = EDITOR_SLIDE_STEPS.findIndex(s => s.key === stepKey);
+      if (idx === -1) return;
+      currentEditorSlideIdx = idx;
+      const step = EDITOR_SLIDE_STEPS[idx];
+      switchEditorTab(step.tab, true);
+      updateEditorSlideWizardUi();
+      if (step.key === 'photo') {
+        document.getElementById('editorPhotoFolderCard')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      if (typeof safeLucideIcons === 'function') safeLucideIcons();
+    }
+
+    function stepEditorSlide(delta) {
+      const nextIdx = currentEditorSlideIdx + delta;
+      if (nextIdx < 0) return;
+      if (nextIdx >= EDITOR_SLIDE_STEPS.length) {
+        sendToAdminPrintQueue();
+        return;
+      }
+      goEditorSlideStep(EDITOR_SLIDE_STEPS[nextIdx].key);
+    }
+
+    function switchEditorTab(tab, fromWizard = false) {
       ['frame', 'filter', 'emoji', 'gif', 'print'].forEach(t => {
         const panel = document.getElementById(`etab-${t}`);
         if (!panel) return;
@@ -4199,6 +4477,14 @@
         const active = btn.dataset.etab === tab;
         btn.className = `etab-btn py-2 rounded-lg text-[11px] sm:text-xs font-semibold flex items-center justify-center gap-1 ${active ? 'bg-theme-surface shadow-sm' : 'text-theme-muted'}`;
       });
+      if (!fromWizard) {
+        const mapped = tab === 'emoji' ? 'gif' : tab;
+        const foundIdx = EDITOR_SLIDE_STEPS.findIndex(s => s.key === mapped);
+        if (foundIdx !== -1) {
+          currentEditorSlideIdx = foundIdx;
+          updateEditorSlideWizardUi();
+        }
+      }
       if (tab === 'gif' && typeof syncGifStudio === 'function') {
         syncGifStudio();
       }
@@ -5545,6 +5831,7 @@
       const wa = (document.getElementById('newBranchWa').value.trim() || '6285284368044').replace(/[^0-9]/g, '');
       const theme = document.getElementById('newBranchTheme').value || 'cream';
       const driveRootUrl = document.getElementById('newBranchDrive').value.trim() || 'https://drive.google.com/drive/my-drive';
+      const plan = document.getElementById('newBranchPlan')?.value || 'Pro Studio';
       const adminUser = document.getElementById('newBranchAdminUser').value.trim();
       const adminPass = document.getElementById('newBranchAdminPass').value;
 
@@ -5564,6 +5851,7 @@
         waNumber: wa,
         driveRootUrl,
         theme,
+        plan,
         active: true,
         isDefault: false,
         createdAt: Date.now()
@@ -5657,6 +5945,7 @@
                   <div class="flex flex-wrap items-center gap-1.5">
                     <span class="font-bold text-xs sm:text-sm">${escapeHtml(br.name)}</span>
                     <span class="text-[10px] px-2 py-0.5 rounded-full bg-theme-accent-soft font-semibold">${themeNames[br.theme] || br.theme}</span>
+                    <span class="text-[10px] px-2 py-0.5 rounded-full border border-[var(--accent)]/40 bg-theme-surface font-semibold text-theme-accent">${escapeHtml(br.plan || (br.isDefault ? 'Enterprise' : 'Pro Studio'))}</span>
                     <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold ${br.active !== false ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">${br.active !== false ? 'Buka' : 'Nonaktif'}</span>
                   </div>
                   <p class="text-[11px] text-theme-muted mt-0.5">${escapeHtml(br.address || '-')} • WA: ${escapeHtml(br.waNumber || '-')}</p>
